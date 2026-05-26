@@ -1,0 +1,2890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prompt Engineering — Build a Prompt That Actually Works</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:         #f5f4f0;
+  --surface:    #ffffff;
+  --border:     #d8d4ce;
+  --text:       #111110;
+  --body:       #3d3b38;
+  --muted:      #6b6760;
+  --tag:        #eae7e1;
+  --blue:       #1a45c4;
+  --blue-d:     #1338a0;
+  --blue-l:     #e8eefb;
+  --blue-f:     #f0f4fd;
+  --green:      #1e6e3e;
+  --green-bg:   #e8f4ee;
+  --red:        #b52a1c;
+  --red-bg:     #fdf0ee;
+  --amber:      #92600a;
+  --amber-bg:   #fdf8e8;
+  --amber-b:    #d4aa20;
+  --purple:     #5b21b6;
+  --purple-bg:  #f3f0ff;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.65;
+  min-height: 100vh;
+}
+
+/* ── TOP NAV ── */
+.top-nav {
+  position: fixed; top: 0; left: 0; right: 0;
+  height: 56px; background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 20px; gap: 14px; z-index: 500;
+}
+.nav-logo {
+  font-family: 'DM Serif Display', serif;
+  font-size: 17px; flex-shrink: 0;
+}
+.nav-steps {
+  display: flex; gap: 5px; flex: 1;
+  overflow-x: auto; scrollbar-width: none;
+}
+.nav-steps::-webkit-scrollbar { display: none; }
+.nav-step {
+  padding: 5px 12px; border-radius: 5px;
+  font-size: 12px; font-weight: 500;
+  cursor: pointer; white-space: nowrap;
+  color: var(--muted); border: 1px solid transparent;
+  transition: all .15s;
+}
+.nav-step:hover { color: var(--text); background: var(--tag); }
+.nav-step.active { background: var(--blue); color: #fff; }
+.nav-step.done { background: var(--green-bg); color: var(--green); border-color: rgba(30,110,62,.2); }
+.nav-export {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px;
+  padding: 7px 14px; background: var(--blue); color: #fff;
+  border: none; border-radius: 7px;
+  font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: background .15s;
+}
+.nav-export:hover { background: var(--blue-d); }
+
+/* ── PAGE / SECTIONS ── */
+.page { padding-top: 56px; min-height: 100vh; }
+.sec { display: none; animation: fade-in .2s ease; }
+.sec.active { display: block; }
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── HERO ── */
+.hero {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 72px clamp(24px, 6vw, 80px) 52px;
+}
+.hero-eyebrow {
+  font-size: 11px; font-weight: 700;
+  letter-spacing: .14em; text-transform: uppercase;
+  color: var(--blue); margin-bottom: 16px;
+}
+.hero-title {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(28px, 5vw, 48px);
+  line-height: 1.08; letter-spacing: -.5px;
+  margin-bottom: 18px; max-width: 820px;
+}
+.hero-desc {
+  font-size: 18px; color: var(--body);
+  max-width: 580px; line-height: 1.75; font-weight: 300;
+}
+
+/* ── CONTENT ── */
+.cnt { padding: 52px clamp(24px, 6vw, 80px); max-width: 860px; }
+
+/* ── PROSE ── */
+.prose { font-size: 16px; line-height: 1.85; color: var(--body); margin-bottom: 20px; }
+.prose strong { color: var(--text); font-weight: 600; }
+.prose em { font-style: italic; }
+
+h2.sh {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(20px, 3vw, 28px); font-weight: 400;
+  margin: 40px 0 16px; color: var(--text);
+}
+h3.sh3 {
+  font-size: 14px; font-weight: 700;
+  letter-spacing: .06em; text-transform: uppercase;
+  color: var(--blue); margin: 28px 0 12px;
+}
+
+.source-quote {
+  font-size: 14px; color: var(--muted);
+  font-style: italic; border-left: 3px solid var(--border);
+  padding: 10px 16px; margin: 20px 0; line-height: 1.7;
+}
+
+/* ── EXAMPLE BOXES ── */
+.ex { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 20px 0; }
+.ex-head { padding: 11px 18px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.ex-head.bad  { background: var(--red-bg); color: var(--red); }
+.ex-head.good { background: var(--green-bg); color: var(--green); }
+.ex-body { padding: 20px; background: var(--surface); font-size: 15px; line-height: 1.75; color: var(--body); }
+.ex-body blockquote {
+  font-family: 'DM Serif Display', serif; font-size: 16px; color: var(--text);
+  padding: 12px 16px; background: var(--bg);
+  border-left: 3px solid var(--blue); border-radius: 0 7px 7px 0; margin: 8px 0;
+}
+.ex-body blockquote.bq { border-left-color: var(--red); }
+.ex-body blockquote.gq { border-left-color: var(--green); }
+.why-list { list-style: none; margin-top: 12px; }
+.why-list li { padding: 5px 0 5px 20px; position: relative; font-size: 15px; color: var(--body); }
+.why-list li::before { content: '→'; position: absolute; left: 0; color: var(--muted); font-size: 12px; top: 8px; }
+
+/* ── CALLOUTS ── */
+.co {
+  padding: 18px 22px; border-radius: 10px;
+  border-left: 4px solid var(--blue); background: var(--blue-l);
+  margin: 18px 0;
+}
+.co.warn   { border-left-color: var(--amber-b); background: var(--amber-bg); }
+.co.ok     { border-left-color: var(--green);   background: var(--green-bg); }
+.co.purple { border-left-color: var(--purple);  background: var(--purple-bg); }
+.co.danger { border-left-color: var(--red);     background: var(--red-bg); }
+.co-head {
+  font-size: 11px; font-weight: 700; letter-spacing: .09em;
+  text-transform: uppercase; color: var(--blue); margin-bottom: 8px;
+}
+.co.warn   .co-head { color: var(--amber); }
+.co.ok     .co-head { color: var(--green); }
+.co.purple .co-head { color: var(--purple); }
+.co.danger .co-head { color: var(--red); }
+.co-body { font-size: 15px; line-height: 1.75; color: var(--body); }
+.co-body ul { margin: 8px 0 0 16px; }
+.co-body li { margin-bottom: 5px; }
+
+/* ── KNOWLEDGE CHECK ── */
+.kc { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 24px 0; }
+.kc-head { background: var(--tag); padding: 13px 20px; display: flex; align-items: center; gap: 10px; }
+.kc-badge {
+  background: var(--blue); color: #fff; border-radius: 4px;
+  padding: 2px 9px; font-size: 10px; font-weight: 700;
+  letter-spacing: .06em; text-transform: uppercase;
+}
+.kc-title { font-size: 14px; font-weight: 600; color: var(--text); }
+.kc-body { padding: 20px; background: var(--surface); }
+.kc-question { font-size: 16px; color: var(--text); margin-bottom: 14px; line-height: 1.5; }
+.kc-opts { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.kc-opt {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 13px 16px; border: 1px solid var(--border);
+  border-radius: 8px; cursor: pointer; font-size: 15px;
+  background: var(--bg); transition: all .15s;
+  line-height: 1.55; color: var(--body);
+}
+.kc-opt:hover:not(.dis) { border-color: var(--blue); background: var(--blue-f); }
+.kc-opt.correct { border-color: var(--green); background: var(--green-bg); color: var(--green); }
+.kc-opt.wrong   { border-color: var(--red);   background: var(--red-bg);   color: var(--red); }
+.kc-opt.dis { pointer-events: none; }
+.kc-dot {
+  width: 24px; height: 24px; border-radius: 50%;
+  border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: var(--muted);
+  flex-shrink: 0; margin-top: 1px;
+}
+.kc-opt.correct .kc-dot { background: var(--green); border-color: var(--green); color: #fff; }
+.kc-opt.wrong   .kc-dot { background: var(--red);   border-color: var(--red);   color: #fff; }
+.kc-reveal {
+  display: none; margin-top: 16px; padding: 14px 16px;
+  background: var(--blue-f); border-radius: 8px;
+  font-size: 14px; line-height: 1.75; color: var(--body);
+}
+.kc-reveal.show { display: block; }
+.kc-reveal strong { color: var(--text); }
+
+/* ── DOMAIN TABS ── */
+.dtabs { display: flex; gap: 5px; flex-wrap: wrap; }
+.dtab {
+  padding: 6px 14px; border-radius: 5px 5px 0 0;
+  border: 1px solid var(--border); border-bottom: none;
+  background: var(--tag); font-size: 12px; font-weight: 600;
+  cursor: pointer; color: var(--muted); transition: all .15s;
+}
+.dtab:hover { background: var(--surface); color: var(--text); }
+.dtab.active { background: var(--surface); color: var(--blue); }
+.dtabs-body {
+  border: 1px solid var(--border); border-radius: 0 8px 8px 8px;
+  padding: 20px; background: var(--surface);
+}
+.dpanel { display: none; }
+.dpanel.active { display: block; }
+
+/* ── WRITE AREA ── */
+.write-area { margin: 24px 0; }
+.write-label {
+  font-size: 13px; font-weight: 600; color: var(--text);
+  margin-bottom: 8px; display: flex; align-items: center; gap: 8px;
+}
+.write-label span { font-size: 11px; font-weight: 400; color: var(--muted); }
+.write-ta {
+  width: 100%; min-height: 120px;
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: 9px; color: var(--text);
+  font-family: 'DM Sans', sans-serif; font-size: 15px;
+  padding: 14px 16px; outline: none; resize: vertical; line-height: 1.65;
+  transition: border-color .15s;
+}
+.write-ta:focus { border-color: var(--blue); }
+.write-ta.reflection {
+  background: var(--amber-bg);
+  border-color: var(--amber-b);
+}
+.write-ta.reflection:focus { border-color: var(--amber); }
+.write-meta {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 8px; flex-wrap: wrap; gap: 8px;
+}
+.write-chars { font-size: 12px; color: var(--muted); }
+.write-saved { font-size: 12px; color: var(--green); display: none; }
+.write-saved.show { display: block; }
+
+/* ── EVALUATE / SAVE BUTTONS ── */
+.action-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.eval-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 10px 20px; background: var(--purple); color: #fff;
+  border: none; border-radius: 8px;
+  font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: background .15s;
+}
+.eval-btn:hover { background: #4c1d95; }
+.eval-btn:disabled { opacity: .5; pointer-events: none; }
+.save-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 10px 18px; border: 1px solid var(--border);
+  border-radius: 8px; background: none;
+  font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600;
+  color: var(--green); cursor: pointer; transition: all .12s;
+}
+.save-btn:hover { border-color: var(--green); background: var(--green-bg); }
+
+/* ── FEEDBACK BOX ── */
+.feedback-box {
+  display: none; margin-top: 16px;
+  border: 1px solid var(--purple); border-radius: 9px; overflow: hidden;
+}
+.feedback-box.show { display: block; }
+.feedback-head {
+  padding: 10px 16px; background: var(--purple-bg);
+  display: flex; align-items: center; gap: 8px;
+}
+.feedback-label {
+  font-size: 11px; font-weight: 700; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--purple); flex: 1;
+}
+.feedback-spinner {
+  width: 15px; height: 15px;
+  border: 2px solid var(--purple); border-top-color: transparent;
+  border-radius: 50%; animation: spin .8s linear infinite; flex-shrink: 0;
+}
+.feedback-spinner.hidden { display: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.feedback-body {
+  padding: 18px 20px; background: var(--surface);
+  font-size: 15px; line-height: 1.75; color: var(--body);
+}
+.feedback-body strong { color: var(--text); font-weight: 600; }
+.feedback-body p { margin-bottom: 10px; }
+.feedback-body p:last-child { margin-bottom: 0; }
+.feedback-body ul { margin: 8px 0 10px 18px; }
+.feedback-body li { margin-bottom: 5px; }
+.feedback-error { color: var(--red); font-size: 14px; }
+
+/* ── SECTION FOOTER ── */
+.sec-footer {
+  padding: 24px clamp(24px, 6vw, 80px);
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  position: sticky; bottom: 0; z-index: 100;
+}
+.sec-footer-info { font-size: 13px; color: var(--muted); }
+.btn-next {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 13px 28px; background: var(--blue); color: #fff;
+  border: none; border-radius: 9px;
+  font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600;
+  cursor: pointer; transition: background .15s;
+}
+.btn-next:hover { background: var(--blue-d); }
+.btn-back {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 11px 20px; border: 1px solid var(--border);
+  border-radius: 8px; background: none;
+  font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500;
+  color: var(--muted); cursor: pointer; transition: all .12s;
+}
+.btn-back:hover { border-color: var(--text); color: var(--text); }
+
+/* ── TRACK SELECTOR ── */
+.track-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 22px 0; }
+@media (max-width: 640px) { .track-grid { grid-template-columns: 1fr; } }
+.track-card {
+  border: 2px solid var(--border); border-radius: 11px;
+  padding: 22px; cursor: pointer; background: var(--surface);
+  transition: all .15s;
+}
+.track-card:hover { border-color: var(--blue); background: var(--blue-f); }
+.track-card.selected { border-color: var(--blue); background: var(--blue-l); }
+.track-badge {
+  display: inline-block; padding: 2px 10px; border-radius: 4px;
+  font-size: 11px; font-weight: 700; letter-spacing: .06em;
+  text-transform: uppercase; margin-bottom: 10px;
+}
+.track-badge.a { background: var(--green-bg); color: var(--green); }
+.track-badge.b { background: var(--purple-bg); color: var(--purple); }
+.track-title { font-family: 'DM Serif Display', serif; font-size: 20px; margin-bottom: 8px; }
+.track-desc { font-size: 14px; color: var(--muted); line-height: 1.6; }
+
+/* ── TRACK B SECTIONS ── */
+.track-b-only { display: none; }
+
+/* ── DIVIDER ── */
+.divider { height: 1px; background: var(--border); margin: 36px 0; }
+
+/* ── TABLE ── */
+.data-table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px; }
+.data-table th {
+  background: var(--tag); padding: 10px 14px; text-align: left;
+  font-size: 11px; font-weight: 700; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--muted); border: 1px solid var(--border);
+}
+.data-table td { padding: 10px 14px; border: 1px solid var(--border); color: var(--body); vertical-align: top; }
+.data-table tr:nth-child(even) td { background: var(--bg); }
+.data-table td.ans { color: var(--blue); font-weight: 500; }
+.test-input { width: 100%; border: none; background: transparent; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--body); outline: none; padding: 2px 0; }
+
+/* ── MATCHING EXERCISE ── */
+/* Step 1: left pool + right pool side by side */
+.match-pools { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+@media(max-width:580px){ .match-pools { grid-template-columns: 1fr; } }
+.match-col-head { font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.match-pool { display: flex; flex-direction: column; gap: 6px; }
+
+/* Individual pool chips */
+.match-chip {
+  padding: 10px 13px; border: 1.5px solid var(--border); border-radius: 8px;
+  font-size: 14px; line-height: 1.5; color: var(--body); background: var(--surface);
+  cursor: pointer; transition: border-color .12s, background .12s, opacity .12s;
+  user-select: none; position: relative;
+}
+.match-chip:hover:not(.paired):not(.locked) { border-color: var(--blue); background: var(--blue-f); }
+.match-chip.active {
+  border-color: var(--blue); background: var(--blue-l);
+  font-weight: 600; color: var(--text);
+  box-shadow: 0 0 0 3px rgba(26,69,196,.15);
+}
+.match-chip.paired  { opacity: .38; pointer-events: none; border-style: dashed; }
+.match-chip.locked  { pointer-events: none; }
+/* After check */
+.match-chip.correct { border-color: var(--green) !important; background: var(--green-bg) !important; color: var(--green) !important; opacity: 1 !important; }
+.match-chip.wrong   { border-color: var(--red)   !important; background: var(--red-bg)   !important; color: var(--red)   !important; opacity: 1 !important; }
+
+/* Step 2: paired rows area */
+.match-pairs-head {
+  font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase;
+  color: var(--muted); margin: 16px 0 8px;
+  display: flex; align-items: center; gap: 8px;
+}
+.match-pairs-head::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.match-pairs { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; min-height: 10px; }
+.match-pair-row {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
+  padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--bg); font-size: 14px; line-height: 1.45; animation: pairIn .18s ease;
+}
+@keyframes pairIn { from { opacity:0; transform: translateY(-4px); } to { opacity:1; transform: translateY(0); } }
+.match-pair-left  { color: var(--body); }
+.match-pair-arrow { color: var(--muted); font-size: 16px; flex-shrink: 0; }
+.match-pair-right { color: var(--blue); font-weight: 600; }
+.match-pair-unpair {
+  font-size: 11px; color: var(--muted); cursor: pointer; margin-left: 6px;
+  border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px;
+  background: var(--surface); font-family: 'DM Sans', sans-serif; font-weight: 600;
+  transition: all .12s; flex-shrink: 0; white-space: nowrap;
+}
+.match-pair-unpair:hover { border-color: var(--red); color: var(--red); background: var(--red-bg); }
+/* after check — pair rows get colored */
+.match-pair-row.correct { border-color: var(--green); background: var(--green-bg); }
+.match-pair-row.correct .match-pair-left,
+.match-pair-row.correct .match-pair-right { color: var(--green); }
+.match-pair-row.correct .match-pair-arrow { color: var(--green); }
+.match-pair-row.wrong   { border-color: var(--red);   background: var(--red-bg); }
+.match-pair-row.wrong   .match-pair-left,
+.match-pair-row.wrong   .match-pair-right { color: var(--red); }
+.match-pair-row.wrong   .match-pair-arrow { color: var(--red); }
+
+/* Buttons */
+.match-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.match-check-btn {
+  display: inline-flex; align-items: center; gap: 7px; padding: 10px 20px;
+  background: var(--blue); color: #fff; border: none; border-radius: 8px;
+  font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: background .15s;
+}
+.match-check-btn:hover { background: var(--blue-d); }
+.match-check-btn:disabled { opacity: .4; pointer-events: none; }
+.match-reset-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px;
+  border: 1px solid var(--border); border-radius: 8px; background: none;
+  font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600;
+  color: var(--muted); cursor: pointer; transition: all .12s;
+}
+.match-reset-btn:hover { border-color: var(--text); color: var(--text); }
+.match-result { display: none; margin-top: 12px; padding: 13px 16px; background: var(--blue-f); border-radius: 8px; font-size: 14px; line-height: 1.75; color: var(--body); }
+.match-result.show { display: block; }
+.match-score { font-weight: 700; color: var(--blue); font-size: 16px; margin-bottom: 5px; }
+
+/* ── ASSEMBLY BOX ── */
+.assembly-box { border: 2px solid var(--blue); border-radius: 12px; overflow: hidden; margin: 24px 0; }
+.assembly-head { background: var(--blue); padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; }
+.assembly-head-title { font-family: 'DM Serif Display', serif; font-size: 18px; color: #fff; }
+.assembly-copy-btn {
+  padding: 7px 16px; background: rgba(255,255,255,.15); color: #fff;
+  border: 1px solid rgba(255,255,255,.35); border-radius: 6px;
+  font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 600; cursor: pointer; transition: background .15s;
+}
+.assembly-copy-btn:hover { background: rgba(255,255,255,.28); }
+.assembly-body { padding: 24px; display: flex; flex-direction: column; gap: 18px; }
+.assembly-component { }
+.assembly-label { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--blue); margin-bottom: 6px; }
+.assembly-value {
+  font-size: 15px; line-height: 1.75; color: var(--body); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px;
+  min-height: 46px; white-space: pre-wrap; font-family: 'DM Sans', sans-serif;
+}
+.assembly-value.empty { color: var(--muted); font-style: italic; }
+
+/* ── PREFLIGHT ── */
+.preflight-list { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.pf-item { display: flex; align-items: flex-start; gap: 14px; padding: 14px 18px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .12s; }
+.pf-item:last-child { border-bottom: none; }
+.pf-item:hover { background: var(--bg); }
+.pf-item.checked { background: var(--green-bg); }
+.pf-cb {
+  width: 22px; height: 22px; border-radius: 5px; border: 2px solid var(--border);
+  flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center;
+  transition: all .15s; font-size: 13px; color: #fff; font-weight: 700;
+}
+.pf-item.checked .pf-cb { background: var(--green); border-color: var(--green); }
+.pf-item.checked .pf-cb::after { content: '✓'; }
+.pf-text { font-size: 15px; color: var(--body); line-height: 1.6; }
+.pf-item.checked .pf-text { color: var(--green); }
+
+/* ── REFERENCE ── */
+.ref-grid { display: flex; flex-direction: column; gap: 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.ref-row { display: grid; grid-template-columns: 1fr 1.4fr; border-bottom: 1px solid var(--border); }
+.ref-row:last-child { border-bottom: none; }
+.ref-symptom { padding: 14px 18px; font-size: 14px; font-weight: 600; color: var(--text); background: var(--tag); line-height: 1.55; border-right: 1px solid var(--border); }
+.ref-fix { padding: 14px 18px; font-size: 14px; color: var(--body); background: var(--surface); line-height: 1.65; }
+.ref-fix strong { color: var(--text); }
+@media(max-width:600px){ .ref-row { grid-template-columns: 1fr; } .ref-symptom { border-right: none; border-bottom: 1px solid var(--border); } }
+</style>
+</head>
+<body>
+
+<!-- TOP NAV -->
+<nav class="top-nav">
+  <div class="nav-logo">Walloping</div>
+  <div class="nav-steps" id="nav-steps">
+    <div class="nav-step active" onclick="goTo(0)">Welcome</div>
+    <div class="nav-step" onclick="goTo(1)">1: Problem Evaluation</div>
+    <div class="nav-step" onclick="goTo(2)">2: Role</div>
+    <div class="nav-step" onclick="goTo(3)">3: Context</div>
+    <div class="nav-step" onclick="goTo(4)">4: Task</div>
+    <div class="nav-step" onclick="goTo(5)">5: Deliverables</div>
+    <div class="nav-step" onclick="goTo(6)">Final Assembly</div>
+    <div class="nav-step" onclick="goTo(7)">Reference</div>
+  </div>
+  <button class="nav-export" onclick="exportDoc()">⬇ Export .doc</button>
+</nav>
+
+<div class="page">
+
+<!-- ════════════════════════════════
+     SECTION 0: WELCOME
+════════════════════════════════ -->
+<div class="sec active" id="sec-0">
+  <div class="hero">
+    <div class="hero-eyebrow">Prompt Engineering Homework</div>
+    <h1 class="hero-title">Build a Prompt That Actually Works</h1>
+    <p class="hero-desc">A practical, guided session for busy professionals. By the end, you will have written one real, tested prompt — something you can use in your actual work tomorrow.</p>
+  </div>
+
+  <div class="cnt">
+    <p class="prose">This is not a reading exercise. It is a build. The session is built around five components that every strong prompt needs:</p>
+    <ol style="margin: 14px 0 24px 22px; color: var(--body); font-size: 16px; line-height: 2.2;">
+      <li><strong>Problem Evaluation</strong> — What are you actually trying to solve?</li>
+      <li><strong>Role</strong> — Who should AI be when it answers you?</li>
+      <li><strong>Context</strong> — What does AI need to know to help you properly?</li>
+      <li><strong>Task</strong> — What exactly are you asking it to do?</li>
+      <li><strong>Deliverables</strong> — What should the output look like?</li>
+    </ol>
+
+    <h2 class="sh">Choose Your Track</h2>
+    <div class="track-grid">
+      <div class="track-card" id="track-a" onclick="selectTrack('A')">
+        <div class="track-badge a">Track A — Core</div>
+        <div class="track-title">~30 minutes</div>
+        <p class="track-desc">Best for your first time with structured prompting. Core content in each section, one working prompt at the end.</p>
+      </div>
+      <div class="track-card" id="track-b" onclick="selectTrack('B')">
+        <div class="track-badge b">Track B — Extended</div>
+        <div class="track-title">50–60 minutes</div>
+        <p class="track-desc">Want deeper understanding and extra practice. Core content plus ⚡ extension exercises. One working prompt, more refined.</p>
+      </div>
+    </div>
+    <div id="track-msg" style="display:none;" class="co ok">
+      <div class="co-head">Track selected</div>
+      <div class="co-body" id="track-msg-body">Track A selected.</div>
+    </div>
+
+    <div class="co" style="margin-top: 24px;">
+      <div class="co-head">How this works</div>
+      <div class="co-body">
+        <ul>
+          <li>Each section teaches one component, shows you what good and bad looks like, tests your understanding, and asks you to apply it.</li>
+          <li>Your writing is <strong>auto-saved to your browser</strong> as you type. Use the Export button at any time to download everything as a Word document.</li>
+          <li>The <strong>⚡ Evaluate</strong> button sends your writing to an AI agent that returns specific feedback on how to improve it.</li>
+          <li><strong>One rule:</strong> Do not skip ahead. Each section feeds the next.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="co warn" style="margin-top: 16px;">
+      <div class="co-head">Time map</div>
+      <div class="co-body">
+        <table class="data-table" style="margin: 0;">
+          <thead>
+            <tr><th>Section</th><th>Track A</th><th>Track B</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Introduction</td><td>2 min</td><td>2 min</td></tr>
+            <tr><td>Section 1 — Problem Evaluation</td><td>4 min</td><td>6 min</td></tr>
+            <tr><td>Section 2 — Role</td><td>6 min</td><td>10 min</td></tr>
+            <tr><td>Section 3 — Context</td><td>6 min</td><td>10 min</td></tr>
+            <tr><td>Section 4 — Task</td><td>6 min</td><td>10 min</td></tr>
+            <tr><td>Section 5 — Deliverables</td><td>6 min</td><td>10 min</td></tr>
+            <tr><td>Final Assembly + Test</td><td>4 min</td><td>8 min</td></tr>
+            <tr><td style="font-weight:600;color:var(--text)">Total</td><td style="font-weight:600;color:var(--text)">~30 min</td><td style="font-weight:600;color:var(--text)">~56 min</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-footer">
+    <div class="sec-footer-info">Welcome</div>
+    <button class="btn-next" onclick="goTo(1)">Begin: Section 1 — Problem Evaluation →</button>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════
+     SECTION 1: PROBLEM EVALUATION
+════════════════════════════════ -->
+<div class="sec" id="sec-1">
+  <div class="hero">
+    <div class="hero-eyebrow">Section 1 · ⏱ Track A: 4 min · Track B: 6 min</div>
+    <h1 class="hero-title">Problem Evaluation</h1>
+    <p class="hero-desc">Most people open AI and start typing what they want. They skip the most important question first: what problem am I actually trying to solve?</p>
+  </div>
+
+  <div class="cnt">
+
+    <!-- CONCEPT -->
+    <h2 class="sh">The Concept</h2>
+    <p class="prose">AI does not push back. It will answer whatever you ask — even if you are asking the wrong thing. A vague or misdefined problem produces a fluent, confident, completely useless answer.</p>
+    <div class="source-quote">"Prompt Optimization is the process of refining and adjusting prompts to enhance the effectiveness, accuracy, and reliability of responses generated by language models." — Geroimenko</div>
+    <p class="prose">The most powerful optimization you can make happens before you write a single word of your prompt. It is defining what you actually need.</p>
+
+    <!-- TASK vs PROBLEM -->
+    <h2 class="sh">Task vs. Problem</h2>
+    <div class="co warn">
+      <div class="co-head">The key distinction</div>
+      <div class="co-body">
+        A <strong>task</strong> is what you ask for: <em>"Write me a summary of this meeting."</em><br><br>
+        A <strong>problem</strong> is why you need it: <em>"My team leaves meetings without clarity on who owns what, so decisions don't get implemented."</em><br><br>
+        Most people only define the task. The problem is what actually needs solving.
+      </div>
+    </div>
+
+    <!-- UNIVERSAL EXAMPLE -->
+    <h2 class="sh">Universal Example</h2>
+    <div class="ex">
+      <div class="ex-head bad">❌ Bad prompt — "Help me with a difficult conversation."</div>
+      <div class="ex-body">
+        <ul class="why-list">
+          <li>"Help me with" is not a task — it is a request for AI to guess what you need.</li>
+          <li>"Difficult conversation" gives no information about the person, the issue, the history, or the goal.</li>
+          <li>AI produces a generic five-step framework that could apply to any conversation with any person about any topic.</li>
+          <li>You will read it, nod, and not use it.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="ex">
+      <div class="ex-head good">✅ Fixed prompt</div>
+      <div class="ex-body">
+        <blockquote class="gq">"I need to address a performance issue with a mid-level team member who has missed three consecutive deadlines. We have spoken about time management twice before with no improvement. The goal of this conversation is to set a clear performance improvement timeline and make clear that consequences follow if it continues. Help me structure this conversation."</blockquote>
+        <ul class="why-list" style="margin-top: 14px;">
+          <li>The problem is defined: a pattern, not an incident.</li>
+          <li>The history is clear: prior conversations happened — this is an escalation.</li>
+          <li>The goal is specific: a timeline and a consequences conversation, not just "a talk."</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- THREE QUESTIONS -->
+    <h2 class="sh">The Problem Evaluation Statement</h2>
+    <p class="prose">A good problem evaluation statement answers three questions:</p>
+    <ol style="margin: 0 0 20px 22px; color: var(--body); font-size: 16px; line-height: 2.2;">
+      <li><strong>What outcome do I need?</strong> Not what output — what outcome. What changes?</li>
+      <li><strong>Why does the current situation fall short?</strong> What is the gap?</li>
+      <li><strong>Who will use the result, and how?</strong> Who acts on the output?</li>
+    </ol>
+    <p class="prose">You do not need paragraphs. You need honesty and precision.</p>
+
+    <!-- KC 1 -->
+    <div class="kc" id="kc-1">
+      <div class="kc-head">
+        <span class="kc-badge">Knowledge Check 1</span>
+        <span class="kc-title">Spot the strong problem statement</span>
+      </div>
+      <div class="kc-body">
+        <div class="kc-question">Which of these is a strong problem definition? Click your answer.</div>
+        <div class="kc-opts" id="kc-1-opts">
+          <div class="kc-opt" onclick="kcAnswer('kc-1', 0, 1)">
+            <span class="kc-dot">A</span>
+            <span>"I want AI to help me write better emails."</span>
+          </div>
+          <div class="kc-opt" onclick="kcAnswer('kc-1', 1, 1)">
+            <span class="kc-dot">B</span>
+            <span>"Our sales follow-up emails have a 12% open rate and a 2% response rate. Reps write them in different styles with no consistency. I need a template that standardizes tone and structure, calibrated to a prospect who has attended one demo but not responded to follow-up."</span>
+          </div>
+          <div class="kc-opt" onclick="kcAnswer('kc-1', 2, 1)">
+            <span class="kc-dot">C</span>
+            <span>"I need a report on our Q2 performance, including revenue by region, customer churn by segment, top 5 product lines, NPS score changes, headcount changes, cost of goods sold, and a comparison against Q1 and against last year's Q2."</span>
+          </div>
+          <div class="kc-opt" onclick="kcAnswer('kc-1', 3, 1)">
+            <span class="kc-dot">D</span>
+            <span>"I need help with our onboarding process."</span>
+          </div>
+        </div>
+        <div class="kc-reveal" id="kc-1-reveal">
+          <strong>B is the strong one.</strong> It has specific metrics (open rate, response rate), a diagnosed cause (inconsistency across reps), and a clear output need with a defined audience (post-demo prospect who has gone quiet).<br><br>
+          <strong>A — Too vague.</strong> "Better emails" is not a problem. Better how? For what audience? In what context?<br>
+          <strong>C — Over-specified.</strong> This is a list of every possible metric crammed into one request. A better approach: one focused question at a time, or a clear priority order.<br>
+          <strong>D — Too vague.</strong> "Help with" is never a problem statement. What specifically about onboarding? For whom? What is currently going wrong?
+        </div>
+      </div>
+    </div>
+
+    <div class="kc" id="kc2">
+      <div class="kc-head">
+        <span class="kc-badge">Knowledge Check 2</span>
+        <span class="kc-title">Match the mistake</span>
+      </div>
+      <div class="kc-body">
+        <p class="kc-question">Click a prompt on the left, then click the mistake it makes on the right. The pair appears below — click ✕ on any pair to undo it.</p>
+        <div class="match-pools">
+          <div>
+            <div class="match-col-head">Bad Prompt</div>
+            <div class="match-pool" id="kc2-left">
+              <div class="match-chip" data-id="p1" onclick="matchChipClick('kc2','left','p1')">"Write something about our product launch."</div>
+              <div class="match-chip" data-id="p2" onclick="matchChipClick('kc2','left','p2')">"Help me be more productive."</div>
+              <div class="match-chip" data-id="p3" onclick="matchChipClick('kc2','left','p3')">"Summarize this report."</div>
+              <div class="match-chip" data-id="p4" onclick="matchChipClick('kc2','left','p4')">"I want a marketing plan including brand strategy, channel mix, budget, messaging, positioning, timeline, and KPIs."</div>
+            </div>
+          </div>
+          <div>
+            <div class="match-col-head">Mistake</div>
+            <div class="match-pool" id="kc2-right">
+              <div class="match-chip" data-id="m1" onclick="matchChipClick('kc2','right','m1')">Asks for the task, not the problem</div>
+              <div class="match-chip" data-id="m2" onclick="matchChipClick('kc2','right','m2')">Too vague to act on — no specifics</div>
+              <div class="match-chip" data-id="m3" onclick="matchChipClick('kc2','right','m3')">No context about audience or purpose</div>
+              <div class="match-chip" data-id="m4" onclick="matchChipClick('kc2','right','m4')">Over-specified to the point of paralysis</div>
+            </div>
+          </div>
+        </div>
+        <div class="match-pairs-head">Your pairs</div>
+        <div class="match-pairs" id="kc2-pairs"></div>
+        <div class="match-actions">
+          <button class="match-check-btn" id="kc2-check" onclick="matchCheck('kc2')" disabled>Check my answers</button>
+          <button class="match-reset-btn" id="kc2-reset" onclick="matchReset('kc2')">↺ Reset</button>
+        </div>
+        <div class="match-result" id="kc2-result"></div>
+        <div class="kc-reveal" id="kc2-explain" style="display:none; margin-top:14px;"><strong>Correct answers:</strong> "Write something…" → No context about audience or purpose. "Help me be more productive" → Too vague. "Summarize this report" → Asks for the task, not the problem. "I want a marketing plan…" → Over-specified. These four failure modes account for the vast majority of prompts that produce useless output.</div>
+      </div>
+    </div>
+
+    <!-- DOMAIN EXAMPLES -->
+    <h2 class="sh">Domain Examples</h2>
+    <p class="prose">Pick the one closest to your work. Read the before/after. Then do the exercise at the bottom.</p>
+
+    <div class="dtabs" id="dtabs-1">
+      <div class="dtab active" onclick="switchTab('dtabs-1', 0)">Operations</div>
+      <div class="dtab" onclick="switchTab('dtabs-1', 1)">Sales</div>
+      <div class="dtab" onclick="switchTab('dtabs-1', 2)">Marketing</div>
+      <div class="dtab" onclick="switchTab('dtabs-1', 3)">Data</div>
+      <div class="dtab" onclick="switchTab('dtabs-1', 4)">Tech</div>
+      <div class="dtab" onclick="switchTab('dtabs-1', 5)">Management</div>
+    </div>
+    <div class="dtabs-body" id="dtabs-1-body">
+
+      <!-- Operations -->
+      <div class="dpanel active" id="dtabs-1-panel-0">
+        <div class="ex" style="margin-top: 0;">
+          <div class="ex-head bad">❌ Before</div>
+          <div class="ex-body">
+            <blockquote class="bq">"Help me reduce errors in my warehouse."</blockquote>
+            AI produces a generic list of warehouse best practices. Could apply to any warehouse anywhere. No diagnostic value.
+          </div>
+        </div>
+        <div class="ex">
+          <div class="ex-head good">✅ After</div>
+          <div class="ex-body">
+            <blockquote class="gq">"Our warehouse picking error rate is 4.2% — industry standard is under 1%. Errors cluster on the evening shift and on orders with more than 8 line items. I need to identify root causes and prioritize three corrective actions that can be implemented without new technology investment."</blockquote>
+            A targeted root cause analysis anchored to your specific pattern, with solutions that fit your constraint.
+          </div>
+        </div>
+      </div>
+
+      <!-- Sales -->
+      <div class="dpanel" id="dtabs-1-panel-1">
+        <div class="ex" style="margin-top: 0;">
+          <div class="ex-head bad">❌ Before</div>
+          <div class="ex-body">
+            <blockquote class="bq">"Help me write better follow-up emails after demos."</blockquote>
+            A generic follow-up email template. Polite, structured, completely interchangeable with anyone else's.
+          </div>
+        </div>
+        <div class="ex">
+          <div class="ex-head good">✅ After</div>
+          <div class="ex-body">
+            <blockquote class="gq">"Our demo-to-proposal conversion rate is 28% — it should be closer to 45% based on our lead quality. Post-demo follow-up emails from reps are generic and don't reference the specific pain points raised in the demo. I need a framework reps can use to write personalized follow-ups in under 10 minutes, referencing what the prospect said."</blockquote>
+            A fill-in-the-blank framework tied to demo notes, with guidance on which pain points to lead with.
+          </div>
+        </div>
+      </div>
+
+      <!-- Marketing -->
+      <div class="dpanel" id="dtabs-1-panel-2">
+        <div class="ex" style="margin-top: 0;">
+          <div class="ex-head bad">❌ Before</div>
+          <div class="ex-body">
+            <blockquote class="bq">"Help me write a campaign brief."</blockquote>
+            A generic brief template with sections like "Objectives" and "Target Audience." Empty boxes waiting for you to fill them in. Not actually helpful.
+          </div>
+        </div>
+        <div class="ex">
+          <div class="ex-head good">✅ After</div>
+          <div class="ex-body">
+            <blockquote class="gq">"We are briefing a creative agency on a product launch campaign targeting mid-market CFOs. Our last three briefs resulted in creative work that was visually strong but strategically off — the agency focused on features rather than financial outcomes. I need a brief template that forces us to define the business problem, the one insight about CFOs we are leveraging, and the single most important thing we want them to feel."</blockquote>
+            A brief structure specifically designed to prevent the agency from going feature-first, anchored to financial-buyer psychology.
+          </div>
+        </div>
+      </div>
+
+      <!-- Data -->
+      <div class="dpanel" id="dtabs-1-panel-3">
+        <div class="ex" style="margin-top: 0;">
+          <div class="ex-head bad">❌ Before</div>
+          <div class="ex-body">
+            <blockquote class="bq">"Help me answer leadership questions faster."</blockquote>
+            General productivity tips. Maybe a suggestion to build dashboards. Nothing specific to your situation.
+          </div>
+        </div>
+        <div class="ex">
+          <div class="ex-head good">✅ After</div>
+          <div class="ex-body">
+            <blockquote class="gq">"Our analytics team gets 15–20 ad hoc questions per week from the leadership team. 60% of these questions are variations of the same three themes: revenue by segment, churn drivers, and pipeline coverage. We spend 4–6 hours per question because each one is framed differently and requires us to reinterpret intent. I need a structured intake framework that forces leadership to define their question clearly before we start analysis."</blockquote>
+            A question intake template that captures the business question, the decision it informs, the timeframe, and the precision level needed — cutting interpretation time dramatically.
+          </div>
+        </div>
+      </div>
+
+      <!-- Tech -->
+      <div class="dpanel" id="dtabs-1-panel-4">
+        <div class="ex" style="margin-top: 0;">
+          <div class="ex-head bad">❌ Before</div>
+          <div class="ex-body">
+            <blockquote class="bq">"Help me improve our code review process."</blockquote>
+            Generic code review best practices. Comments on culture, tooling, and process. Nothing actionable for your specific team.
+          </div>
+        </div>
+        <div class="ex">
+          <div class="ex-head good">✅ After</div>
+          <div class="ex-body">
+            <blockquote class="gq">"Our code reviews are inconsistent — some reviewers focus on style, others on logic, others barely engage. PRs that pass review still introduce bugs at a rate of roughly 2 per sprint. The problem is there is no shared standard for what a review should cover. I need a lightweight review checklist (max 10 items) that all reviewers apply, focused on correctness and security — not style, which our linter handles."</blockquote>
+            A 10-item checklist with clear pass/fail criteria, focused on logic and security gaps, explicitly excluding style.
+          </div>
+        </div>
+      </div>
+
+      <!-- Management -->
+      <div class="dpanel" id="dtabs-1-panel-5">
+        <div class="ex" style="margin-top: 0;">
+          <div class="ex-head bad">❌ Before</div>
+          <div class="ex-body">
+            <blockquote class="bq">"Help me run better 1:1s."</blockquote>
+            A list of 1:1 best practices. Probably includes "ask open-ended questions" and "listen actively." You already knew this.
+          </div>
+        </div>
+        <div class="ex">
+          <div class="ex-head good">✅ After</div>
+          <div class="ex-body">
+            <blockquote class="gq">"My 1:1s run well — people feel heard, conversations are open. But team members consistently leave without clear commitments, and the same issues resurface week after week. The problem is not the conversation itself — it is the absence of a structured closing that converts discussion into documented action. I need a 5-minute closing framework I can use at the end of every 1:1 to lock in specific, time-bound next steps."</blockquote>
+            A closing structure with specific prompts that convert discussion into commitment.
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /dtabs-body -->
+
+    <!-- BEST PRACTICES -->
+    <div class="co ok" style="margin-top: 22px;">
+      <div class="co-head">Best practices — Problem Evaluation</div>
+      <div class="co-body">
+        ✓ Lead with the gap, not the task. What is not working, and why?<br>
+        ✓ Include one specific data point or observable symptom — even approximate.<br>
+        ✓ Name who will use the output and what they will do with it.<br>
+        ✓ Keep it to 2–4 sentences.<br><br>
+        ✗ Never start with "Help me with..." — this asks AI to guess your problem.<br>
+        ✗ Do not list every possible sub-problem at once.<br>
+        ✗ Do not define the solution inside the problem statement — stay in the problem space.<br>
+        ✗ Avoid vague qualifiers like "better" or "more effective" without specifying better than what.
+      </div>
+    </div>
+
+    <!-- YOUR TURN -->
+    <h2 class="sh">Your Turn</h2>
+    <p class="prose">Write your problem evaluation statement for the prompt you will build today. Use this structure if it helps:</p>
+    <div class="co" style="margin-bottom: 20px;">
+      <div class="co-body" style="font-style: italic; font-family: 'DM Serif Display', serif; font-size: 17px; line-height: 1.7;">
+        "The current situation is [X]. The gap or problem is [Y]. I need [Z] so that [specific outcome]."
+      </div>
+    </div>
+    <p class="prose">Write it. Do not move on until you have something specific enough that a stranger would understand your situation without asking follow-up questions.</p>
+
+    <div class="write-area">
+      <div class="write-label">
+        Your problem statement
+        <span>Auto-saved as you type</span>
+      </div>
+      <textarea
+        class="write-ta"
+        id="s1-problem"
+        placeholder="The current situation is... The gap or problem is... I need... so that..."
+        oninput="autoSave('s1-problem')"
+        rows="6"
+      ></textarea>
+      <div class="write-meta">
+        <span class="write-chars" id="s1-problem-chars">0 characters</span>
+        <span class="write-saved" id="s1-problem-saved">✓ Saved</span>
+      </div>
+      <div class="action-row">
+        <button class="eval-btn" onclick="runEval('s1-problem', 'Problem Evaluation')">
+          ⚡ Evaluate with AI
+        </button>
+        <button class="save-btn" onclick="manualSave('s1-problem')">
+          💾 Save
+        </button>
+      </div>
+      <div class="feedback-box" id="s1-problem-feedback">
+        <div class="feedback-head">
+          <span class="feedback-label">AI Feedback — Problem Evaluation</span>
+          <div class="feedback-spinner hidden" id="s1-problem-spinner"></div>
+        </div>
+        <div class="feedback-body" id="s1-problem-feedback-body"></div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- REFLECTION -->
+    <h2 class="sh">Reflection</h2>
+    <p class="prose" style="color: var(--amber);"><strong>Look at what you wrote. If AI solved it perfectly — what specifically would change in your work? Can you name it?</strong></p>
+    <p class="prose">If your answer is vague ("things would be better"), your problem is still not defined tightly enough. Revise one more time.</p>
+
+    <div class="write-area">
+      <div class="write-label">
+        Your reflection
+        <span>Included in your exported document</span>
+      </div>
+      <textarea
+        class="write-ta reflection"
+        id="s1-reflection"
+        placeholder="If AI solved my problem perfectly, what would specifically change in my work is..."
+        oninput="autoSave('s1-reflection')"
+        rows="5"
+      ></textarea>
+      <div class="write-meta">
+        <span class="write-chars" id="s1-reflection-chars">0 characters</span>
+        <span class="write-saved" id="s1-reflection-saved">✓ Saved</span>
+      </div>
+    </div>
+
+    <!-- TRACK B EXTENSION -->
+    <div class="track-b-only" id="s1-trackb">
+      <div class="divider"></div>
+      <h3 class="sh3">⚡ Track B Extension</h3>
+      <p class="prose">Take your problem statement and run it through this stress test: <em>Is this the real problem, or a symptom of a deeper one?</em></p>
+      <p class="prose">Example: "Our follow-up emails have low response rates" might be a symptom of "we don't have a clear value proposition for this stage of the buyer journey." Solving the email problem without solving the positioning problem produces better-written emails that still don't work.</p>
+      <p class="prose">Push one level deeper. Does your problem statement still hold? Or did you just identify a more important problem to solve?</p>
+      <div class="write-area">
+        <div class="write-label">
+          Track B — Deeper problem exploration
+          <span>Optional</span>
+        </div>
+        <textarea
+          class="write-ta"
+          id="s1-trackb-text"
+          placeholder="Is this the real problem, or a symptom? Pushing one level deeper..."
+          oninput="autoSave('s1-trackb-text')"
+          rows="5"
+        ></textarea>
+        <div class="write-meta">
+          <span class="write-chars" id="s1-trackb-text-chars">0 characters</span>
+          <span class="write-saved" id="s1-trackb-text-saved">✓ Saved</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /cnt -->
+
+  <div class="sec-footer">
+    <button class="btn-back" onclick="goTo(0)">← Welcome</button>
+    <div class="sec-footer-info">Section 1 of 5</div>
+    <button class="btn-next" onclick="goTo(2)">Next: Section 2 — Role →</button>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════
+     SECTION 2: ROLE
+════════════════════════════════ -->
+<div class="sec" id="sec-2">
+  <div class="hero">
+    <div class="hero-eyebrow">Section 2 · ⏱ Track A: 6 min · Track B: 10 min</div>
+    <h1 class="hero-title">Role</h1>
+    <p class="hero-desc">When you give AI a role, you are not roleplaying. You are calibrating — telling the model which slice of its training to activate, which standards to apply, and which voice to use.</p>
+  </div>
+
+  <div class="cnt">
+
+    <h2 class="sh">The Concept</h2>
+    <p class="prose">Without a role, the model defaults to a generic, neutral helpful assistant. It produces answers calibrated to no one in particular — like asking a generalist to review a specialist's work. Assigning a role shifts the probability distribution of responses toward content an expert in that domain would actually produce.</p>
+    <div class="source-quote">"The effectiveness of role-based prompting comes from how it implicitly establishes context, standards, and depth of analysis. 'As a financial analyst at a venture capital firm, evaluate this business plan' will naturally lead to different insights than 'As a small business consultant, evaluate this business plan.'" — Geroimenko</div>
+    <p class="prose">Same question. Very different output. The role is doing that work.</p>
+
+    <h2 class="sh">Universal Example</h2>
+    <div class="ex">
+      <div class="ex-head bad">❌ Bad prompt — "What do you think of this feature idea?"</div>
+      <div class="ex-body">
+        <ul class="why-list">
+          <li>No role — AI defaults to a generalist view that tries to be encouraging and balanced.</li>
+          <li>"What do you think" is an invitation for an opinion, not an expert evaluation.</li>
+          <li>Without a role, the model cannot calibrate depth, concerns, or vocabulary.</li>
+          <li>You get: "Here are some potential benefits… Here are some potential concerns…" — diplomatically useless.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="ex">
+      <div class="ex-head good">✅ Fixed prompt</div>
+      <div class="ex-body">
+        <blockquote class="gq">"You are a senior product manager with 10 years of experience launching B2B SaaS features. You are direct and prioritize user adoption over feature elegance. Evaluate this feature concept and tell me: what is the strongest argument for building it, what is the biggest risk to adoption, and what one thing would you change before committing to a sprint."</blockquote>
+        <ul class="why-list" style="margin-top: 14px;">
+          <li>The role calibrates expertise: B2B SaaS, 10 years — not a generalist.</li>
+          <li>The stance is specified: direct, adoption-focused — not balanced-for-balance's-sake.</li>
+          <li>The task is embedded, making the output immediately focused.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2 class="sh">Three Role Strategies</h2>
+
+    <div class="co">
+      <div class="co-head">Strategy 1 — Functional Role</div>
+      <div class="co-body">
+        Assigns a job title or function. Sets the domain of expertise and mode of thinking.<br><br>
+        <em>"You are a senior operations analyst." &nbsp;/&nbsp; "You are a financial controller." &nbsp;/&nbsp; "You are a UX researcher."</em><br><br>
+        <strong>Use when:</strong> You need domain-appropriate thinking and vocabulary. The task is clear and the main gap is calibration to the right field.<br>
+        <strong>Weakness:</strong> Can still produce generic output within the domain if the role is too broad. Does not control tone or communication style.
+      </div>
+    </div>
+
+    <div class="co warn">
+      <div class="co-head">Strategy 2 — Persona-Based Role</div>
+      <div class="co-body">
+        Adds personality, stance, communication style, and disposition on top of function.<br><br>
+        <em>"You are a battle-tested enterprise sales director who has closed 200+ deals and has no patience for advice that doesn't translate directly into pipeline."</em><br><br>
+        <strong>Use when:</strong> The style and tone of the output matters as much as the content. You need the model to cut hedging and be direct.<br>
+        <strong>Weakness:</strong> Personality without expertise can produce confident but shallow output.
+      </div>
+    </div>
+
+    <div class="co purple">
+      <div class="co-head">Strategy 3 — Layered / Complex Role</div>
+      <div class="co-body">
+        Combines multiple domains, areas of expertise, or competencies into one role definition.<br><br>
+        <em>"You are a data analyst with 10 years of experience in retail who also has a strong background in presenting technical findings to non-technical executive audiences. You communicate clearly, flag assumptions explicitly, and always tie insights to business outcomes rather than data outputs."</em><br><br>
+        <strong>Use when:</strong> A single-dimension role produces output that is either too narrow or too generic. Your task requires bridging two domains.<br>
+        <strong>Weakness:</strong> Longer to write. Risk of contradiction if combined traits conflict.
+      </div>
+    </div>
+
+    <div class="source-quote">"Unlike role-based prompting, which focuses on assigning the model a particular role such as 'teacher' or 'doctor,' persona-based prompting delves deeper into the psychological and emotional traits of the character or identity the model should emulate." — Geroimenko</div>
+
+    <!-- KC 3 -->
+    <div class="kc" id="kc-3">
+      <div class="kc-head">
+        <span class="kc-badge">Knowledge Check 3</span>
+        <span class="kc-title">Rank weakest to strongest</span>
+      </div>
+      <div class="kc-body">
+        <div class="kc-question">Click the <strong>weakest</strong> role definition below.</div>
+        <div class="kc-opts" id="kc-3-opts">
+          <div class="kc-opt" onclick="kcAnswer('kc-3', 0, 0)">
+            <span class="kc-dot">A</span>
+            <span>"You are an expert."</span>
+          </div>
+          <div class="kc-opt" onclick="kcAnswer('kc-3', 1, 0)">
+            <span class="kc-dot">B</span>
+            <span>"You are a marketing strategist."</span>
+          </div>
+          <div class="kc-opt" onclick="kcAnswer('kc-3', 2, 0)">
+            <span class="kc-dot">C</span>
+            <span>"You are a B2B marketing strategist specializing in enterprise SaaS. You have run campaigns targeting CFOs and CIOs and know how to translate complex technical value propositions into financial outcomes. You write in plain language and avoid marketing jargon."</span>
+          </div>
+        </div>
+        <div class="kc-reveal" id="kc-3-reveal">
+          <strong>A is the weakest.</strong> "Expert" tells the AI nothing about domain, standards, or style. The model has no signal for what expertise to apply — this role does less work than no role at all.<br><br>
+          <strong>B is middle.</strong> "Marketing strategist" at least activates a domain. But B2B vs. B2C, brand vs. performance, startup vs. enterprise all produce very different outputs. This role under-specifies.<br><br>
+          <strong>C is the strongest.</strong> Domain (B2B SaaS), audience expertise (CFOs and CIOs), translation skill (tech to financial outcomes), and communication style (plain language, no jargon) are all specified. Each element does real work.
+        </div>
+      </div>
+    </div>
+
+    <div class="kc" id="kc4">
+      <div class="kc-head">
+        <span class="kc-badge">Knowledge Check 4</span>
+        <span class="kc-title">Match scenario to role strategy</span>
+      </div>
+      <div class="kc-body">
+        <p class="kc-question">Click a scenario, then click the role strategy that best fits. Right-side strategies can be used more than once.</p>
+        <div class="match-pools">
+          <div>
+            <div class="match-col-head">Scenario</div>
+            <div class="match-pool" id="kc4-left">
+              <div class="match-chip" data-id="s1" onclick="matchChipClick('kc4','left','s1')">Technical code review flagging security vulnerabilities specifically</div>
+              <div class="match-chip" data-id="s2" onclick="matchChipClick('kc4','left','s2')">Executive update email that sounds confident, not defensive</div>
+              <div class="match-chip" data-id="s3" onclick="matchChipClick('kc4','left','s3')">Market analysis that is rigorous AND translates to a board recommendation</div>
+              <div class="match-chip" data-id="s4" onclick="matchChipClick('kc4','left','s4')">Project risk assessment using standard PMO criteria</div>
+              <div class="match-chip" data-id="s5" onclick="matchChipClick('kc4','left','s5')">Coaching notes for a sales rep that feel direct and human</div>
+            </div>
+          </div>
+          <div>
+            <div class="match-col-head">Best Strategy</div>
+            <div class="match-pool" id="kc4-right">
+              <div class="match-chip" data-id="r1" onclick="matchChipClick('kc4','right','r1')">Functional Role</div>
+              <div class="match-chip" data-id="r2" onclick="matchChipClick('kc4','right','r2')">Persona-Based Role</div>
+              <div class="match-chip" data-id="r3" onclick="matchChipClick('kc4','right','r3')">Layered / Complex Role</div>
+            </div>
+          </div>
+        </div>
+        <div class="match-pairs-head">Your pairs</div>
+        <div class="match-pairs" id="kc4-pairs"></div>
+        <div class="match-actions">
+          <button class="match-check-btn" id="kc4-check" onclick="matchCheck('kc4')" disabled>Check my answers</button>
+          <button class="match-reset-btn" id="kc4-reset" onclick="matchReset('kc4')">↺ Reset</button>
+        </div>
+        <div class="match-result" id="kc4-result"></div>
+        <div class="kc-reveal" id="kc4-explain" style="display:none; margin-top:14px;"><strong>Answers:</strong> Security review → Functional (narrow domain, clear standards). Executive email → Persona-Based (tone and voice matter most). Market analysis → Layered (technical depth + board communication). PMO risk assessment → Functional (established criteria exist). Sales coaching → Persona-Based (output needs a specific human voice).</div>
+      </div>
+    </div>
+
+    <!-- DOMAIN EXAMPLES -->
+    <h2 class="sh">Domain Examples</h2>
+    <p class="prose">Pick the one closest to your work. Read the before/after, then write your own role below.</p>
+
+    <div class="dtabs" id="dtabs-2">
+      <div class="dtab active" onclick="switchTab('dtabs-2', 0)">Operations</div>
+      <div class="dtab" onclick="switchTab('dtabs-2', 1)">Sales</div>
+      <div class="dtab" onclick="switchTab('dtabs-2', 2)">Marketing</div>
+      <div class="dtab" onclick="switchTab('dtabs-2', 3)">Data</div>
+      <div class="dtab" onclick="switchTab('dtabs-2', 4)">Tech</div>
+      <div class="dtab" onclick="switchTab('dtabs-2', 5)">Management</div>
+    </div>
+    <div class="dtabs-body" id="dtabs-2-body">
+
+      <div class="dpanel active" id="dtabs-2-panel-0">
+        <div class="ex" style="margin-top:0;"><div class="ex-head bad">❌ Before</div><div class="ex-body"><blockquote class="bq">"You are a business expert."</blockquote>Generic business analysis with no operational lens.</div></div>
+        <div class="ex"><div class="ex-head good">✅ After</div><div class="ex-body"><blockquote class="gq">"You are a senior operations manager with 12 years of experience in high-volume logistics environments. You think in processes, not outcomes. You immediately look for where a workflow breaks down and why, and you have a strong bias toward solutions that can be implemented without new budget or headcount."</blockquote>Process-first analysis, solution constraints respected, operational vocabulary throughout.</div></div>
+      </div>
+
+      <div class="dpanel" id="dtabs-2-panel-1">
+        <div class="ex" style="margin-top:0;"><div class="ex-head bad">❌ Before</div><div class="ex-body"><blockquote class="bq">"You are a sales coach."</blockquote>Motivational language and general techniques. Sounds like a LinkedIn post.</div></div>
+        <div class="ex"><div class="ex-head good">✅ After</div><div class="ex-body"><blockquote class="gq">"You are a director of enterprise sales who has personally closed deals above $500K and spent three years building and coaching a 12-person sales team. You are direct and only give advice that translates to changed behavior in the next call — not conceptual frameworks."</blockquote>Concrete, behaviorally specific coaching. Advice your reps could act on in the next 24 hours.</div></div>
+      </div>
+
+      <div class="dpanel" id="dtabs-2-panel-2">
+        <div class="ex" style="margin-top:0;"><div class="ex-head bad">❌ Before</div><div class="ex-body"><blockquote class="bq">"You are a creative marketer."</blockquote>Trend-forward ideas, probably referencing Gen Z and TikTok, regardless of your actual audience.</div></div>
+        <div class="ex"><div class="ex-head good">✅ After</div><div class="ex-body"><blockquote class="gq">"You are a B2B brand strategist with experience in enterprise software. You specialize in making technical products feel human without losing credibility. You write copy that earns trust from skeptical buyers — not copy that wins awards. You have a strong instinct for what a CFO finds credible vs. what makes them roll their eyes."</blockquote>Credibility-first messaging, CFO-calibrated language, commercially grounded.</div></div>
+      </div>
+
+      <div class="dpanel" id="dtabs-2-panel-3">
+        <div class="ex" style="margin-top:0;"><div class="ex-head bad">❌ Before</div><div class="ex-body"><blockquote class="bq">"You are a data analyst."</blockquote>Technically rigorous analysis, probably too detailed, possibly in the wrong format for the actual audience.</div></div>
+        <div class="ex"><div class="ex-head good">✅ After</div><div class="ex-body"><blockquote class="gq">"You are a senior analytics lead who has spent 8 years working embedded in business teams. You are equally fluent in SQL and stakeholder communication. Your instinct is to translate data questions into decisions — you never present a finding without connecting it to what someone should do next. You flag assumptions and data limitations clearly."</blockquote>Business-connected analysis, decision-oriented framing, assumption flagging built in.</div></div>
+      </div>
+
+      <div class="dpanel" id="dtabs-2-panel-4">
+        <div class="ex" style="margin-top:0;"><div class="ex-head bad">❌ Before</div><div class="ex-body"><blockquote class="bq">"You are a software engineer."</blockquote>Technically correct but possibly over-engineered, wrong language level for the audience.</div></div>
+        <div class="ex"><div class="ex-head good">✅ After</div><div class="ex-body"><blockquote class="gq">"You are a staff-level software engineer with 10 years of experience, including 4 years as a tech lead on distributed systems. You prioritize maintainability and simplicity over cleverness. When reviewing code, you think about the next developer who has to maintain it — not just whether it runs correctly today. You are direct in feedback and explain the 'why' behind every comment."</blockquote>Maintainability-first reviews, clear reasoning per comment, appropriate for developer audiences.</div></div>
+      </div>
+
+      <div class="dpanel" id="dtabs-2-panel-5">
+        <div class="ex" style="margin-top:0;"><div class="ex-head bad">❌ Before</div><div class="ex-body"><blockquote class="bq">"You are a leadership coach."</blockquote>Warmly encouraging, full of psychological safety language, probably not actionable.</div></div>
+        <div class="ex"><div class="ex-head good">✅ After</div><div class="ex-body"><blockquote class="gq">"You are an executive coach who has worked with senior leaders in high-growth companies for 15 years. You are direct and empathetic in equal measure. You do not waste time on what the leader did wrong — you focus on what they can do differently in the next conversation. You give specific scripts, not conceptual advice."</blockquote>Actionable, specific, respects the manager's time — scripts they can use tomorrow.</div></div>
+      </div>
+
+    </div>
+
+    <!-- BEST PRACTICES -->
+    <div class="co ok" style="margin-top: 22px;">
+      <div class="co-head">Best practices — Role</div>
+      <div class="co-body">
+        ✓ Always specify seniority and specific domain — "senior" plus "B2B SaaS enterprise sales" is meaningful.<br>
+        ✓ Include one sentence about how this expert thinks or prioritizes — not just what they know.<br>
+        ✓ If tone matters (it usually does), add one descriptor: "direct," "empathetic," "skeptical," "plain-language."<br>
+        ✓ Match the role to the actual audience of the output.<br><br>
+        ✗ "You are an expert" — expert at what? This does nothing.<br>
+        ✗ Do not stack so many traits the role becomes incoherent — pick 3–4 meaningful attributes.<br>
+        ✗ Do not assign a role that contradicts your task — a "creative copywriter" role will fight a "technical accuracy" task.<br>
+        ✗ Do not forget to include how the expert communicates — domain without style often produces the right content in the wrong package.
+      </div>
+    </div>
+
+    <!-- YOUR TURN -->
+    <h2 class="sh">Your Turn</h2>
+    <p class="prose">Write the role section of your prompt. Use one of the three strategies. Aim for 2–4 sentences.</p>
+    <p class="prose">Check: does your role tell the model <strong>who to be</strong>, <strong>how they think</strong>, and <strong>how they communicate</strong>?</p>
+
+    <div class="write-area">
+      <div class="write-label">Your role statement <span>Auto-saved as you type</span></div>
+      <textarea class="write-ta" id="s2-role"
+        placeholder="You are a [title] with [X years] of experience in [specific domain]. You [how they think or prioritize]. You [how they communicate or what they avoid]..."
+        oninput="autoSave('s2-role')" rows="5"></textarea>
+      <div class="write-meta">
+        <span class="write-chars" id="s2-role-chars">0 characters</span>
+        <span class="write-saved" id="s2-role-saved">✓ Saved</span>
+      </div>
+      <div class="action-row">
+        <button class="eval-btn" onclick="runEval('s2-role', 'Role Definition')">⚡ Evaluate with AI</button>
+        <button class="save-btn" onclick="manualSave('s2-role')">💾 Save</button>
+      </div>
+      <div class="feedback-box" id="s2-role-feedback">
+        <div class="feedback-head">
+          <span class="feedback-label">AI Feedback — Role</span>
+          <div class="feedback-spinner hidden" id="s2-role-spinner"></div>
+        </div>
+        <div class="feedback-body" id="s2-role-feedback-body"></div>
+      </div>
+    </div>
+
+    <div style="height: 1px; background: var(--border); margin: 36px 0;"></div>
+
+    <!-- REFLECTION -->
+    <h2 class="sh">Reflection</h2>
+    <p class="prose" style="color: var(--amber);"><strong>Look at your role. If this exact person showed up to help you — would you trust them to solve your problem? What would you still need to tell them?</strong></p>
+    <p class="prose">Whatever you would still need to tell them is probably missing from your prompt. Note it here — we will cover it in Context.</p>
+
+    <div class="write-area">
+      <div class="write-label">Your reflection <span>Included in your exported document</span></div>
+      <textarea class="write-ta reflection" id="s2-reflection"
+        placeholder="If this exact person showed up to help me, I would/would not trust them because... What I would still need to tell them is..."
+        oninput="autoSave('s2-reflection')" rows="4"></textarea>
+      <div class="write-meta">
+        <span class="write-chars" id="s2-reflection-chars">0 characters</span>
+        <span class="write-saved" id="s2-reflection-saved">✓ Saved</span>
+      </div>
+    </div>
+
+    <!-- TRACK B -->
+    <div class="track-b-only" id="s2-trackb">
+      <div style="height: 1px; background: var(--border); margin: 36px 0;"></div>
+      <h3 class="sh3">⚡ Track B Extension — Interactive Role Adaptation</h3>
+      <p class="prose">Sometimes your task changes mid-conversation. Write a second role for your prompt — one you would switch to if the first output needed a different perspective.</p>
+      <p class="prose">Examples: start with a <strong>strategist</strong> to generate options → switch to an <strong>implementation specialist</strong> to stress-test feasibility. Or start with a <strong>critical evaluator</strong> to find weaknesses → switch to a <strong>constructive advisor</strong> to improve them.</p>
+      <div class="source-quote">"Interactive role adaptation enables fluid adjustments throughout the conversation based on evolving context… This creates a more organic and productive interaction than trying to anticipate and specify every aspect of the role upfront." — Geroimenko</div>
+      <div class="write-area">
+        <div class="write-label">Track B — Second role <span>Optional</span></div>
+        <textarea class="write-ta" id="s2-trackb-text"
+          placeholder="For the second phase of my task, I would switch to a role like... because..."
+          oninput="autoSave('s2-trackb-text')" rows="4"></textarea>
+        <div class="write-meta">
+          <span class="write-chars" id="s2-trackb-text-chars">0 characters</span>
+          <span class="write-saved" id="s2-trackb-text-saved">✓ Saved</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /cnt -->
+
+  <div class="sec-footer">
+    <button class="btn-back" onclick="goTo(1)">← Section 1</button>
+    <div class="sec-footer-info">Section 2 of 5</div>
+    <button class="btn-next" onclick="goTo(3)">Next: Section 3 — Context →</button>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════
+     SECTION 3: CONTEXT
+════════════════════════════════ -->
+<div class="sec" id="sec-3">
+  <div class="hero">
+    <div class="hero-eyebrow">Section 3 · ⏱ Track A: 6 min · Track B: 10 min</div>
+    <h1 class="hero-title">Context</h1>
+    <p class="hero-desc">AI does not know your company, your team, your history, your constraints, or your audience. Without context, it generates plausible, generic answers. With context, it generates relevant, specific ones.</p>
+  </div>
+
+  <div class="cnt">
+
+    <h2 class="sh">The Concept</h2>
+    <p class="prose">Think of context as narrowing the probability space. Every piece of background you add eliminates responses that are technically correct but practically useless. The model's default output is calibrated to the average of every situation like yours — which means it fits no specific situation particularly well.</p>
+    <div class="source-quote">"Providing contextual information is essentially narrowing down the possibilities and guiding the AI model toward a more relevant and useful output. This can significantly improve the quality and efficiency of your interactions with AI models." — Geroimenko</div>
+    <p class="prose">The challenge is calibration. Too little → generic output. Too much → the model loses the thread and you lose control of the output. The goal is exactly enough.</p>
+
+    <h2 class="sh">Universal Example</h2>
+    <div class="ex">
+      <div class="ex-head bad">❌ Bad prompt — "Help me write a project update for my stakeholders about a delay."</div>
+      <div class="ex-body">
+        <ul class="why-list">
+          <li>Who are the stakeholders? Their level changes the tone, the depth, and what they care about.</li>
+          <li>How big is the delay? Two days or two months changes everything.</li>
+          <li>What has already been communicated? Is this the first update or the third?</li>
+          <li>What caused the delay? Vendor problem vs. internal issue frames the communication very differently.</li>
+        </ul>
+        <p style="margin-top: 14px; font-size: 15px; color: var(--body);">AI produces a polite, diplomatic 3-paragraph email that could have been written for any delay on any project in any company.</p>
+      </div>
+    </div>
+    <div class="ex">
+      <div class="ex-head good">✅ Fixed prompt</div>
+      <div class="ex-body">
+        <blockquote class="gq">"I need to write a project update email about a 3-week delay in our CRM migration. The audience is the VP of Sales and the CFO — they care about pipeline impact and cost, not technical reasons. The delay was caused by data quality issues we discovered during testing, not vendor problems. We have already slipped the timeline once before. This update needs to be honest about the delay, clear about the revised go-live date (March 14), and focused on what we are doing to protect pipeline continuity during the extension."</blockquote>
+        <ul class="why-list" style="margin-top: 14px;">
+          <li>Audience named with their priorities (pipeline + cost, not technical detail).</li>
+          <li>Root cause clarified (data quality, not vendor — this matters for credibility).</li>
+          <li>History noted (second slip — trust is already strained, tone must account for this).</li>
+          <li>Required outcome is specific: honesty + new date + continuity plan.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2 class="sh">Four Types of Context</h2>
+
+    <div class="co">
+      <div class="co-head">Type 1 — Situational Context</div>
+      <div class="co-body">
+        The current state of affairs. What is happening right now that makes this prompt necessary?<br><br>
+        <em>"We are three weeks from a product launch and the messaging is inconsistent across channels."</em><br>
+        <em>"We just lost our second-largest client and leadership wants a root cause analysis by Friday."</em><br><br>
+        This is your "scene-setting" context. Without it, the model assumes a neutral, average situation. Your situation is probably not average.
+      </div>
+    </div>
+
+    <div class="co warn">
+      <div class="co-head">Type 2 — Audience Context</div>
+      <div class="co-body">
+        Who will read or use the output? Their role, expertise level, and expectations.<br><br>
+        <em>"The audience is the VP of Finance — she wants numbers, not narrative, and has no patience for hedging."</em><br>
+        <em>"This will be read by frontline team leads who have no background in data analysis."</em><br><br>
+        The same finding, written for a CFO vs. a team lead, should look completely different. Without audience context, the model writes for an imagined average reader.
+      </div>
+    </div>
+
+    <div class="co ok">
+      <div class="co-head">Type 3 — Constraint Context</div>
+      <div class="co-body">
+        What limits apply? Time, format, length, tone, tools, confidentiality, prior decisions.<br><br>
+        <em>"The output must be under 300 words and cannot reference specific client names."</em><br>
+        <em>"We already decided on a freemium model — do not suggest revisiting pricing structure."</em><br><br>
+        Constraints eliminate wasted output. If you have already made a decision, telling the model prevents it from suggesting you un-make it.
+      </div>
+    </div>
+
+    <div class="co purple">
+      <div class="co-head">Type 4 — Historical Context</div>
+      <div class="co-body">
+        What has already been tried, decided, or said that the model must know?<br><br>
+        <em>"We tried a standardized template six months ago — it was ignored because it felt too rigid. Any new approach needs to feel flexible."</em><br>
+        <em>"The team already knows about the performance issue — this communication is not a surprise. The goal is to formalize what we have already discussed."</em><br><br>
+        Without history, the model will recommend things you have already tried, or frame communications as if they are happening for the first time when they are not.
+      </div>
+    </div>
+
+    <div class="kc" id="kc5">
+      <div class="kc-head">
+        <span class="kc-badge">Knowledge Check 5</span>
+        <span class="kc-title">Sort each context statement by type</span>
+      </div>
+      <div class="kc-body">
+        <p class="kc-question">Click a context statement, then click the type it belongs to. Types can be used more than once.</p>
+        <div class="match-pools">
+          <div>
+            <div class="match-col-head">Context Statement</div>
+            <div class="match-pool" id="kc5-left">
+              <div class="match-chip" data-id="c1" onclick="matchChipClick('kc5','left','c1')">"The CEO announced restructuring last week — people are anxious and reading everything closely."</div>
+              <div class="match-chip" data-id="c2" onclick="matchChipClick('kc5','left','c2')">"The team has been through two failed agile transformations in three years."</div>
+              <div class="match-chip" data-id="c3" onclick="matchChipClick('kc5','left','c3')">"Do not suggest solutions that require new headcount — we are in a hiring freeze."</div>
+              <div class="match-chip" data-id="c4" onclick="matchChipClick('kc5','left','c4')">"The audience is junior analysts who are technical but have no business context."</div>
+              <div class="match-chip" data-id="c5" onclick="matchChipClick('kc5','left','c5')">"We are entering Q4 and this is our last chance to hit annual targets."</div>
+              <div class="match-chip" data-id="c6" onclick="matchChipClick('kc5','left','c6')">"We already trialed this approach in Q1 and it didn't work because adoption was voluntary."</div>
+            </div>
+          </div>
+          <div>
+            <div class="match-col-head">Context Type</div>
+            <div class="match-pool" id="kc5-right">
+              <div class="match-chip" data-id="t1" onclick="matchChipClick('kc5','right','t1')">Situational</div>
+              <div class="match-chip" data-id="t2" onclick="matchChipClick('kc5','right','t2')">Audience</div>
+              <div class="match-chip" data-id="t3" onclick="matchChipClick('kc5','right','t3')">Constraint</div>
+              <div class="match-chip" data-id="t4" onclick="matchChipClick('kc5','right','t4')">Historical</div>
+            </div>
+          </div>
+        </div>
+        <div class="match-pairs-head">Your pairs</div>
+        <div class="match-pairs" id="kc5-pairs"></div>
+        <div class="match-actions">
+          <button class="match-check-btn" id="kc5-check" onclick="matchCheck('kc5')" disabled>Check my answers</button>
+          <button class="match-reset-btn" id="kc5-reset" onclick="matchReset('kc5')">↺ Reset</button>
+        </div>
+        <div class="match-result" id="kc5-result"></div>
+        <div class="kc-reveal" id="kc5-explain" style="display:none; margin-top:14px;"><strong>Answers:</strong> CEO restructuring → Situational (current emotional climate). Failed agile → Historical (prior attempts). Hiring freeze → Constraint (hard limit on solutions). Junior analysts → Audience (expertise level shapes tone and depth). Q4 targets → Situational (timing and stakes). Q1 trial → Historical (prior failure and its root cause).</div>
+      </div>
+    </div>
+
+    <!-- KC 6 -->
+    <div class="kc" id="kc-6">
+      <div class="kc-head">
+        <span class="kc-badge">Knowledge Check 6</span>
+        <span class="kc-title">The over-context trap</span>
+      </div>
+      <div class="kc-body">
+        <p class="kc-question">This prompt is over-contextualized for its task (write a follow-up email to a demo prospect). Which elements should be cut?</p>
+        <div style="background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; font-size: 14px; color: var(--body); line-height: 1.75; margin-bottom: 14px;">
+          "I work at a mid-sized B2B SaaS company <span style="background: var(--red-bg); border-radius: 3px; padding: 0 3px;">founded in 2014</span> with around 200 employees. We sell to enterprise clients in the financial services sector. Our main product is a compliance workflow tool. <span style="background: var(--red-bg); border-radius: 3px; padding: 0 3px;">The company was bootstrapped until Series B in 2019.</span> We have a <span style="background: var(--red-bg); border-radius: 3px; padding: 0 3px;">sales team of 22 reps organized into three pods.</span> Our average deal size is $180K ARR. <span style="background: var(--red-bg); border-radius: 3px; padding: 0 3px;">We use Salesforce as our CRM.</span> We recently hired a <span style="background: var(--red-bg); border-radius: 3px; padding: 0 3px;">new CRO who came from a background in DevOps tooling.</span> <span style="background: var(--red-bg); border-radius: 3px; padding: 0 3px;">Our current close rate is 24% from demo to close.</span> Write me a follow-up email for a prospect who attended a demo last week."
+        </div>
+        <div class="kc-reveal show">
+          <strong>Cut (highlighted in red):</strong> founding date, bootstrapped history, number of reps and pod structure, CRM system, new CRO background, current close rate — none of these shape the email.<br><br>
+          <strong>Keep:</strong> B2B SaaS + enterprise financial services (calibrates industry language), compliance workflow tool (calibrates product category), demo last week (establishes recency). Add: what the prospect said in the demo and what their specific pain point was.<br><br>
+          <strong>The lesson:</strong> Context should be a sniper rifle, not a firehose. Every sentence of context should do specific work in shaping the output.
+        </div>
+      </div>
+    </div>
+
+    <!-- DOMAIN EXAMPLES -->
+    <h2 class="sh">Domain Examples</h2>
+    <p class="prose">Pick the one closest to your work. Notice how each type of context does a different job.</p>
+
+    <div class="dtabs" id="dtabs-3">
+      <div class="dtab active" onclick="switchTab('dtabs-3', 0)">Operations</div>
+      <div class="dtab" onclick="switchTab('dtabs-3', 1)">Sales</div>
+      <div class="dtab" onclick="switchTab('dtabs-3', 2)">Marketing</div>
+      <div class="dtab" onclick="switchTab('dtabs-3', 3)">Data</div>
+      <div class="dtab" onclick="switchTab('dtabs-3', 4)">Tech</div>
+      <div class="dtab" onclick="switchTab('dtabs-3', 5)">Management</div>
+    </div>
+    <div class="dtabs-body" id="dtabs-3-body">
+
+      <div class="dpanel active" id="dtabs-3-panel-0">
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <div style="padding: 10px 14px; background: var(--blue-f); border-radius: 7px; font-size: 14px; color: var(--body);"><strong>Situational:</strong> "This is the third production outage in 60 days — leadership is asking for a pattern analysis, not just another incident write-up."</div>
+          <div style="padding: 10px 14px; background: var(--amber-bg); border-radius: 7px; font-size: 14px; color: var(--body);"><strong>Audience:</strong> "The report will be read by the VP of Engineering and the COO — they want root causes and prevention, not technical remediation steps."</div>
+          <div style="padding: 10px 14px; background: var(--green-bg); border-radius: 7px; font-size: 14px; color: var(--body);"><strong>Constraint:</strong> "The report must be under two pages and must include a clear owner for each corrective action."</div>
+          <div style="padding: 10px 14px; background: var(--purple-bg); border-radius: 7px; font-size: 14px; color: var(--body);"><strong>Historical:</strong> "The first two reports recommended better monitoring — that recommendation has not yet been implemented. Do not repeat it as a new recommendation."</div>
+        </div>
+      </div>
+
+      <div class="dpanel" id="dtabs-3-panel-1">
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <div style="padding: 10px 14px; background: var(--blue-f); border-radius: 7px; font-size: 14px; color: var(--body);"><strong>Situational:</strong> "The demo went well technically, but the prospect's VP of IT raised a concern about implementation time that we didn't fully resolve in the meeting."</div>
+          <div style="padding: 10px 14px; background: var(--amber-bg); border-radius: 7px; font-size: 14px; color: var(--body);"><strong>Audience:</strong> "The email goes to the VP of IT (skeptic) and the CFO (economic buyer) — they are cc'd on everything, so tone needs to work for both."</div>
+          <div style="padding: 10px 14px; background: var(--green-bg); border-radius: 7px; font-size: 14px; color: var(--body);"><strong>Constraint:</strong> "Keep it under 200 words. Do not bring up pricing — we agreed to send a separate proposal."</div>
+          <div style="padding: 10px 14px; background: var(--purple-bg); border-radius: 7px; font-size: 14px; color: var(--body);"><strong>Historical:</strong> "This is the second demo — the first one stalled because we didn't address security concerns. We have addressed them now. The email should subtly confirm this without making it the main topic."</div>
+        </div>
+      </div>
+
+      <div class="dpanel" id="dtabs-3-panel-2">
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <div style="padding: 10px 14px; background: var(--blue-f); border-radius: 7px; font-size: 14px; color: var(--body);"><strong>Situational:</strong> "We are launching a new product feature in 6 weeks — the brief goes to an external agency tomorrow."</div>
+          <div style="padding: 10px 14px; background: var(--amber-bg); border-radius: 7px; font-size: 14px; color: var(--body);"><strong>Audience:</strong> "The agency is strong on creative execution but has consistently over-indexed on visual impact at the expense of strategic clarity. They need very tight guardrails."</div>
+          <div style="padding: 10px 14px; background: var(--green-bg); border-radius: 7px; font-size: 14px; color: var(--body);"><strong>Constraint:</strong> "The brief must fit on one page. It must contain exactly one key message — last time we gave them three and the creative split the difference on all of them."</div>
+          <div style="padding: 10px 14px; background: var(--purple-bg); border-radius: 7px; font-size: 14px; color: var(--body);"><strong>Historical:</strong> "The last two campaigns underperformed because we allowed the agency to define 'the insight' themselves. This time, we are giving them the insight and asking them to express it — not discover it."</div>
+        </div>
+      </div>
+
+      <div class="dpanel" id="dtabs-3-panel-3">
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <div style="padding: 10px 14px; background: var(--blue-f); border-radius: 7px; font-size: 14px; color: var(--body);"><strong>Situational:</strong> "The CFO asked this question in a board meeting two days ago after seeing a competitor's earnings call. She wants an answer by Friday — this is high visibility."</div>
+          <div style="padding: 10px 14px; background: var(--amber-bg); border-radius: 7px; font-size: 14px; color: var(--body);"><strong>Audience:</strong> "The output will be read by the board — non-technical, financially literate, with zero patience for methodology discussion."</div>
+          <div style="padding: 10px 14px; background: var(--green-bg); border-radius: 7px; font-size: 14px; color: var(--body);"><strong>Constraint:</strong> "Present findings in 3 bullets maximum before any supporting data. No SQL, no technical terminology, no confidence intervals."</div>
+          <div style="padding: 10px 14px; background: var(--purple-bg); border-radius: 7px; font-size: 14px; color: var(--body);"><strong>Historical:</strong> "The last analysis on churn blamed seasonality. Leadership has already rejected that framing — do not repeat it."</div>
+        </div>
+      </div>
+
+      <div class="dpanel" id="dtabs-3-panel-4">
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <div style="padding: 10px 14px; background: var(--blue-f); border-radius: 7px; font-size: 14px; color: var(--body);"><strong>Situational:</strong> "This is a PR for a critical payment processing module. It goes to production this Friday."</div>
+          <div style="padding: 10px 14px; background: var(--amber-bg); border-radius: 7px; font-size: 14px; color: var(--body);"><strong>Audience:</strong> "The review will be read by the developer who wrote it — they are junior (2 years experience). Feedback needs to be specific and educational, not just critical."</div>
+          <div style="padding: 10px 14px; background: var(--green-bg); border-radius: 7px; font-size: 14px; color: var(--body);"><strong>Constraint:</strong> "Focus only on correctness and security — not style or optimization. We have a linter for style. Optimization is a separate sprint."</div>
+          <div style="padding: 10px 14px; background: var(--purple-bg); border-radius: 7px; font-size: 14px; color: var(--body);"><strong>Historical:</strong> "This developer received feedback two sprints ago about error handling — check specifically whether they've applied it here."</div>
+        </div>
+      </div>
+
+      <div class="dpanel" id="dtabs-3-panel-5">
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <div style="padding: 10px 14px; background: var(--blue-f); border-radius: 7px; font-size: 14px; color: var(--body);"><strong>Situational:</strong> "This team member has been with the company for 4 years and was a top performer until 18 months ago when a team restructuring changed their scope significantly."</div>
+          <div style="padding: 10px 14px; background: var(--amber-bg); border-radius: 7px; font-size: 14px; color: var(--body);"><strong>Audience:</strong> "The PIP will be seen by the employee, their manager (me), and HR — all three need to find it fair and actionable."</div>
+          <div style="padding: 10px 14px; background: var(--green-bg); border-radius: 7px; font-size: 14px; color: var(--body);"><strong>Constraint:</strong> "The PIP must be specific enough to be legally defensible but developmental enough that the employee sees a real path forward — not just a precursor to termination."</div>
+          <div style="padding: 10px 14px; background: var(--purple-bg); border-radius: 7px; font-size: 14px; color: var(--body);"><strong>Historical:</strong> "Three informal conversations have happened. In each one, the employee acknowledged the issues but attributed them to the restructuring. The PIP must name this context without assigning blame."</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- BEST PRACTICES -->
+    <div class="co ok" style="margin-top: 22px;">
+      <div class="co-head">Best practices — Context</div>
+      <div class="co-body">
+        ✓ Use the "new expert colleague" test: if a smart person joined your team today, what three things would they need to know to give you a useful answer?<br>
+        ✓ Always include at least one piece of audience context — who reads this and what do they care about?<br>
+        ✓ State constraints early — they shape everything that follows.<br>
+        ✓ Mention what has already been tried or decided — prevents AI from retreading old ground.<br><br>
+        ✗ Do not give your full company history when you need a specific output — context should be surgical.<br>
+        ✗ Omitting the audience is the single most common context gap.<br>
+        ✗ Do not forget to name what is off the table — if a solution has already been ruled out, say so.<br>
+        ✗ Do not treat context as optional — if you skip it, the model writes for a generic version of your situation.
+      </div>
+    </div>
+
+    <!-- YOUR TURN -->
+    <h2 class="sh">Your Turn</h2>
+    <p class="prose">Add context to your prompt using at least two of the four types. Write them as short, declarative statements — not paragraphs.</p>
+    <p class="prose">Then run the sniper rifle test: does every sentence of context do specific work in shaping the output? If a sentence could be deleted without changing the AI's response, delete it.</p>
+
+    <div class="write-area">
+      <div class="write-label">Your context <span>Auto-saved as you type</span></div>
+      <textarea class="write-ta" id="s3-context"
+        placeholder="Situational: [what is happening right now that makes this prompt necessary]&#10;Audience: [who will read the output and what do they care about]&#10;Constraint: [what limits apply — format, length, tone, prior decisions]&#10;Historical: [what has already been tried, decided, or said]"
+        oninput="autoSave('s3-context')" rows="7"></textarea>
+      <div class="write-meta">
+        <span class="write-chars" id="s3-context-chars">0 characters</span>
+        <span class="write-saved" id="s3-context-saved">✓ Saved</span>
+      </div>
+      <div class="action-row">
+        <button class="eval-btn" onclick="runEval('s3-context', 'Context Section')">⚡ Evaluate with AI</button>
+        <button class="save-btn" onclick="manualSave('s3-context')">💾 Save</button>
+      </div>
+      <div class="feedback-box" id="s3-context-feedback">
+        <div class="feedback-head">
+          <span class="feedback-label">AI Feedback — Context</span>
+          <div class="feedback-spinner hidden" id="s3-context-spinner"></div>
+        </div>
+        <div class="feedback-body" id="s3-context-feedback-body"></div>
+      </div>
+    </div>
+
+    <div style="height: 1px; background: var(--border); margin: 36px 0;"></div>
+
+    <!-- REFLECTION -->
+    <h2 class="sh">Reflection</h2>
+    <p class="prose" style="color: var(--amber);"><strong>Would a smart new colleague — with no background on your company — understand your situation from your context section alone? Or would they still have questions?</strong></p>
+    <p class="prose">If they would still have questions, identify what the most important one is and add that to your context.</p>
+
+    <div class="write-area">
+      <div class="write-label">Your reflection <span>Included in your exported document</span></div>
+      <textarea class="write-ta reflection" id="s3-reflection"
+        placeholder="A smart new colleague would still need to ask me... So I need to add..."
+        oninput="autoSave('s3-reflection')" rows="4"></textarea>
+      <div class="write-meta">
+        <span class="write-chars" id="s3-reflection-chars">0 characters</span>
+        <span class="write-saved" id="s3-reflection-saved">✓ Saved</span>
+      </div>
+    </div>
+
+    <!-- TRACK B -->
+    <div class="track-b-only" id="s3-trackb">
+      <div style="height: 1px; background: var(--border); margin: 36px 0;"></div>
+      <h3 class="sh3">⚡ Track B Extension — Long Context Prompting</h3>
+      <p class="prose">For genuinely complex situations, surface context is not enough. Take your context section and add one paragraph of deeper background — the kind of thing you would tell a new colleague over coffee before a difficult meeting, not in a briefing document.</p>
+      <div class="source-quote">"By using longer context, the model gains insight into nuanced elements of a request, accommodating a deeper understanding that short prompts often lack… Including too much context might lead to confusion or overloading the model. Thus, prompt engineers should balance detail with relevance." — Geroimenko</div>
+      <p class="prose">Then ask: does this paragraph make the output materially better, or does it just add length? If it adds length without adding direction, cut it.</p>
+      <div class="write-area">
+        <div class="write-label">Track B — Extended context paragraph <span>Optional</span></div>
+        <textarea class="write-ta" id="s3-trackb-text"
+          placeholder="The deeper background a new colleague would need over coffee is..."
+          oninput="autoSave('s3-trackb-text')" rows="5"></textarea>
+        <div class="write-meta">
+          <span class="write-chars" id="s3-trackb-text-chars">0 characters</span>
+          <span class="write-saved" id="s3-trackb-text-saved">✓ Saved</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /cnt -->
+
+  <div class="sec-footer">
+    <button class="btn-back" onclick="goTo(2)">← Section 2</button>
+    <div class="sec-footer-info">Section 3 of 5</div>
+    <button class="btn-next" onclick="goTo(4)">Next: Section 4 — Task →</button>
+  </div>
+</div>
+
+
+
+<!-- ════════════════════════════════
+     SECTION 4: TASK
+════════════════════════════════ -->
+<div class="sec" id="sec-4">
+  <div class="hero">
+    <div class="hero-eyebrow">Section 4 · ⏱ Track A: 6 min · Track B: 10 min</div>
+    <h1 class="hero-title">Task</h1>
+    <p class="hero-desc">The task is the actual instruction — the verb in your prompt. Role sets who AI is. Context sets the scene. The task tells the model what to actually do. This is where most of the output quality is determined.</p>
+  </div>
+
+  <div class="cnt">
+
+    <h2 class="sh">The Concept</h2>
+    <p class="prose">Language models are optimized to respond to what is written, not what is implied. An ambiguous task produces a hedged, multi-directional answer that covers all possible interpretations shallowly. A clear, specific task produces a focused response that goes deep in exactly one direction.</p>
+    <div class="source-quote">"Be clear and precise. Avoid ambiguity… words with multiple meanings or open-ended phrases can confuse the model." — Geroimenko</div>
+
+    <div class="co">
+      <div class="co-head">Strong action verbs — start every task with one of these</div>
+      <div class="co-body" style="display: flex; flex-wrap: wrap; gap: 8px; line-height: 1;">
+        <span style="background: var(--blue-l); color: var(--blue); border-radius: 5px; padding: 4px 10px; font-size: 14px; font-weight: 600;">Analyze</span>
+        <span style="background: var(--blue-l); color: var(--blue); border-radius: 5px; padding: 4px 10px; font-size: 14px; font-weight: 600;">Draft</span>
+        <span style="background: var(--blue-l); color: var(--blue); border-radius: 5px; padding: 4px 10px; font-size: 14px; font-weight: 600;">Identify</span>
+        <span style="background: var(--blue-l); color: var(--blue); border-radius: 5px; padding: 4px 10px; font-size: 14px; font-weight: 600;">Evaluate</span>
+        <span style="background: var(--blue-l); color: var(--blue); border-radius: 5px; padding: 4px 10px; font-size: 14px; font-weight: 600;">Compare</span>
+        <span style="background: var(--blue-l); color: var(--blue); border-radius: 5px; padding: 4px 10px; font-size: 14px; font-weight: 600;">Summarize</span>
+        <span style="background: var(--blue-l); color: var(--blue); border-radius: 5px; padding: 4px 10px; font-size: 14px; font-weight: 600;">Reframe</span>
+        <span style="background: var(--blue-l); color: var(--blue); border-radius: 5px; padding: 4px 10px; font-size: 14px; font-weight: 600;">Extract</span>
+        <span style="background: var(--blue-l); color: var(--blue); border-radius: 5px; padding: 4px 10px; font-size: 14px; font-weight: 600;">Prioritize</span>
+        <span style="background: var(--blue-l); color: var(--blue); border-radius: 5px; padding: 4px 10px; font-size: 14px; font-weight: 600;">Diagnose</span>
+        <span style="background: var(--blue-l); color: var(--blue); border-radius: 5px; padding: 4px 10px; font-size: 14px; font-weight: 600;">Propose</span>
+        <span style="background: var(--blue-l); color: var(--blue); border-radius: 5px; padding: 4px 10px; font-size: 14px; font-weight: 600;">Stress-test</span>
+        <span style="background: var(--blue-l); color: var(--blue); border-radius: 5px; padding: 4px 10px; font-size: 14px; font-weight: 600;">Translate</span>
+        <span style="background: var(--blue-l); color: var(--blue); border-radius: 5px; padding: 4px 10px; font-size: 14px; font-weight: 600;">Generate</span>
+      </div>
+    </div>
+
+    <h2 class="sh">Universal Example</h2>
+    <div class="ex">
+      <div class="ex-head bad">❌ Bad prompt — "Look at this project plan and tell me what you think."</div>
+      <div class="ex-body">
+        <ul class="why-list">
+          <li>"Tell me what you think" is an invitation to an opinion, not an expert evaluation.</li>
+          <li>No lens is specified — strategic risks? Timeline feasibility? Resource gaps? The model has to guess.</li>
+          <li>"Look at" is not an action verb — it is ambiguous about what to actually do with the plan.</li>
+          <li>You get: a polite summary of your plan followed by 4–5 generic risks that apply to any project anywhere.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="ex">
+      <div class="ex-head good">✅ Fixed prompt</div>
+      <div class="ex-body">
+        <blockquote class="gq">"Review this project plan and do three things: First, identify the top three risks that could cause us to miss the go-live date. Second, for each risk, estimate whether it is likely, possible, or unlikely based on the plan details. Third, recommend one specific mitigation action per risk that can be implemented without extending the timeline."</blockquote>
+        <ul class="why-list" style="margin-top: 14px;">
+          <li>Three numbered steps — no ambiguity about what to produce.</li>
+          <li>Each step has a specific action verb: identify, estimate, recommend.</li>
+          <li>Constraints are embedded: top three only, go-live date focus, no timeline extension.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2 class="sh">Three Task Strategies</h2>
+
+    <div class="co">
+      <div class="co-head">Strategy 1 — Direct Instruction</div>
+      <div class="co-body">
+        A single, clear action verb with a defined object and scope.<br><br>
+        <em>"Summarize the key decisions from this meeting transcript in three bullet points."</em><br>
+        <em>"Identify the top five objections in this customer feedback and rank them by frequency."</em><br><br>
+        <strong>Use when:</strong> The task is single-step and clear. You know exactly what output you need.<br>
+        <strong>Weakness:</strong> Complex tasks produce shallow output when forced into a single instruction.
+      </div>
+    </div>
+
+    <div class="co warn">
+      <div class="co-head">Strategy 2 — Decomposed / Step-by-Step Task</div>
+      <div class="co-body">
+        Breaking a complex task into ordered sequential steps the model follows in sequence.<br><br>
+        <em>"First, identify the three core objections in the email below. Then, for each objection, write one reframing statement that acknowledges the concern before redirecting. Finally, suggest one follow-up question per objection that moves the conversation forward."</em><br><br>
+        <strong>Use when:</strong> The task has multiple parts that depend on each other. You want depth at each stage rather than a shallow pass across all stages.<br>
+        <strong>Warning:</strong> If steps are in the wrong order, the model follows the wrong sequence.
+      </div>
+    </div>
+
+    <div class="co purple">
+      <div class="co-head">Strategy 3 — Constrained / Conditional Task</div>
+      <div class="co-body">
+        Embeds rules, conditions, or exclusions directly into the task instruction.<br><br>
+        <em>"Write a follow-up email for this prospect. Do not mention pricing. Do not reference competitors. Focus only on the integration capability they asked about. Keep it under 150 words."</em><br><br>
+        <strong>Use when:</strong> You know what you do not want as clearly as what you do want. Prior output attempts included things you did not need.<br>
+        <strong>Note:</strong> Negative constraints ("do not") work best when paired with a clear positive direction.
+      </div>
+    </div>
+
+    <div class="source-quote">"Task Decomposition Prompting involves breaking down a complex task into smaller, manageable sub-tasks… By addressing each aspect independently, the model can deliver focused and detailed responses for each component." — Geroimenko</div>
+
+    <div class="kc" id="kc8">
+      <div class="kc-head">
+        <span class="kc-badge">Knowledge Check 8</span>
+        <span class="kc-title">Match each task to its strategy</span>
+      </div>
+      <div class="kc-body">
+        <p class="kc-question">Click a task, then click the strategy it uses. Pay attention to how the verb and structure signal which strategy.</p>
+        <div class="match-pools">
+          <div>
+            <div class="match-col-head">Task</div>
+            <div class="match-pool" id="kc8-left">
+              <div class="match-chip" data-id="t1" onclick="matchChipClick('kc8','left','t1')">"Identify the three most critical security vulnerabilities in this codebase."</div>
+              <div class="match-chip" data-id="t2" onclick="matchChipClick('kc8','left','t2')">"First, summarize the stakeholder concerns. Then rank them by urgency. Then draft one response per concern. Finally, recommend which to address in the next meeting."</div>
+              <div class="match-chip" data-id="t3" onclick="matchChipClick('kc8','left','t3')">"Write the executive summary. Do not exceed 150 words. Do not use passive voice. Do not begin with 'This report…'"</div>
+              <div class="match-chip" data-id="t4" onclick="matchChipClick('kc8','left','t4')">"If the candidate meets all three criteria, write a strong recommendation. If they meet two, write conditional. If one or fewer, draft a polite decline."</div>
+            </div>
+          </div>
+          <div>
+            <div class="match-col-head">Strategy</div>
+            <div class="match-pool" id="kc8-right">
+              <div class="match-chip" data-id="s1" onclick="matchChipClick('kc8','right','s1')">Direct Instruction</div>
+              <div class="match-chip" data-id="s2" onclick="matchChipClick('kc8','right','s2')">Decomposed / Step-by-Step</div>
+              <div class="match-chip" data-id="s3" onclick="matchChipClick('kc8','right','s3')">Constrained</div>
+              <div class="match-chip" data-id="s4" onclick="matchChipClick('kc8','right','s4')">Constrained / Conditional</div>
+            </div>
+          </div>
+        </div>
+        <div class="match-pairs-head">Your pairs</div>
+        <div class="match-pairs" id="kc8-pairs"></div>
+        <div class="match-actions">
+          <button class="match-check-btn" id="kc8-check" onclick="matchCheck('kc8')" disabled>Check my answers</button>
+          <button class="match-reset-btn" id="kc8-reset" onclick="matchReset('kc8')">↺ Reset</button>
+        </div>
+        <div class="match-result" id="kc8-result"></div>
+        <div class="kc-reveal" id="kc8-explain" style="display:none; margin-top:14px;"><strong>Answers:</strong> "Identify vulnerabilities" → Direct (single verb, single output). "First…then…finally" → Decomposed (ordered sequential steps). "Do not exceed / do not use" → Constrained (exclusions define the space). "If…then" branching → Constrained/Conditional (logic embedded in the task).</div>
+      </div>
+    </div>
+
+    <!-- KC 9 -->
+    <div class="kc" id="kc-9">
+      <div class="kc-head">
+        <span class="kc-badge">Knowledge Check 9</span>
+        <span class="kc-title">Verb upgrade</span>
+      </div>
+      <div class="kc-body">
+        <p class="kc-question">Which rewrite of "Can you help me with this email?" correctly applies a strong task instruction?</p>
+        <div class="kc-opts" id="kc-9-opts">
+          <div class="kc-opt" onclick="kcAnswer('kc-9', 0, 1)">
+            <span class="kc-dot">A</span>
+            <span>"Please make this email better and more professional."</span>
+          </div>
+          <div class="kc-opt" onclick="kcAnswer('kc-9', 1, 1)">
+            <span class="kc-dot">B</span>
+            <span>"Rewrite this email to be more direct and action-oriented. Remove the apologetic opening. End with a single clear next step."</span>
+          </div>
+          <div class="kc-opt" onclick="kcAnswer('kc-9', 2, 1)">
+            <span class="kc-dot">C</span>
+            <span>"Tell me what you think of this email and whether I should send it."</span>
+          </div>
+        </div>
+        <div class="kc-reveal" id="kc-9-reveal">
+          <strong>B is correct.</strong> It opens with an action verb (Rewrite), specifies what to change (apologetic opening), and defines the required ending (single clear next step). Every element is verifiable.<br><br>
+          <strong>A</strong> — "Better" and "more professional" are not measurable. The model will interpret them however it wants.<br>
+          <strong>C</strong> — "Tell me what you think" is an opinion request, not an instruction. You will get a hedged assessment instead of an improved email.
+        </div>
+      </div>
+    </div>
+
+    <!-- DOMAIN EXAMPLES -->
+    <h2 class="sh">Domain Examples</h2>
+
+    <div class="dtabs" id="dtabs-4">
+      <div class="dtab active" onclick="switchTab('dtabs-4', 0)">Operations</div>
+      <div class="dtab" onclick="switchTab('dtabs-4', 1)">Sales</div>
+      <div class="dtab" onclick="switchTab('dtabs-4', 2)">Marketing</div>
+      <div class="dtab" onclick="switchTab('dtabs-4', 3)">Data</div>
+      <div class="dtab" onclick="switchTab('dtabs-4', 4)">Tech</div>
+      <div class="dtab" onclick="switchTab('dtabs-4', 5)">Management</div>
+    </div>
+    <div class="dtabs-body" id="dtabs-4-body">
+
+      <div class="dpanel active" id="dtabs-4-panel-0">
+        <div class="ex" style="margin-top:0;"><div class="ex-head bad">❌ Before</div><div class="ex-body"><blockquote class="bq">"Look at our incident log and help me understand what's happening."</blockquote>AI produces a summary of the log. Not useful.</div></div>
+        <div class="ex"><div class="ex-head good">✅ After — Decomposed</div><div class="ex-body"><blockquote class="gq">"Analyze the incident log below. First, categorize every incident by type (system failure, human error, process gap, external). Second, identify which category accounts for the most downtime hours. Third, for the highest-impact category, identify the single most common root cause. Fourth, propose one process change that directly addresses that root cause."</blockquote>A structured analysis with a specific, defensible recommendation grounded in the data.</div></div>
+      </div>
+
+      <div class="dpanel" id="dtabs-4-panel-1">
+        <div class="ex" style="margin-top:0;"><div class="ex-head bad">❌ Before</div><div class="ex-body"><blockquote class="bq">"Help me prepare for a sales call."</blockquote>Generic sales call prep tips. Nothing specific.</div></div>
+        <div class="ex"><div class="ex-head good">✅ After — Constrained</div><div class="ex-body"><blockquote class="gq">"Prepare a one-page call plan for a discovery call with the CTO of a 500-person fintech company. Focus only on technical integration and security questions — do not include qualification questions, we already know they are qualified. Do not suggest we present our roadmap — that is for the next meeting. Include three specific questions that probe for technical pain points, and one question that establishes their decision timeline."</blockquote>A targeted call plan for the specific conversation — nothing wasted.</div></div>
+      </div>
+
+      <div class="dpanel" id="dtabs-4-panel-2">
+        <div class="ex" style="margin-top:0;"><div class="ex-head bad">❌ Before</div><div class="ex-body"><blockquote class="bq">"Write copy for our product launch."</blockquote>Generic launch copy. Features-first, optimistic, probably includes the word "revolutionary."</div></div>
+        <div class="ex"><div class="ex-head good">✅ After — Decomposed</div><div class="ex-body"><blockquote class="gq">"Write launch copy for our compliance workflow product targeting mid-market CFOs. First, write one headline that leads with the business risk they are trying to avoid — not the product capability. Second, write three supporting proof points in plain language, each under 20 words. Third, write a single call-to-action that creates urgency without being generic ('See a demo' is not acceptable — it must connect to the specific risk in the headline)."</blockquote>Risk-first headline, plain-language proof points, connected CTA — all calibrated to CFO psychology.</div></div>
+      </div>
+
+      <div class="dpanel" id="dtabs-4-panel-3">
+        <div class="ex" style="margin-top:0;"><div class="ex-head bad">❌ Before</div><div class="ex-body"><blockquote class="bq">"Can you analyze our sales data and see what's going on?"</blockquote>AI produces a summary of what the data contains. Not analysis.</div></div>
+        <div class="ex"><div class="ex-head good">✅ After — Direct + Constrained</div><div class="ex-body"><blockquote class="gq">"Analyze this quarterly sales data. Identify the one segment most responsible for the variance from our Q3 forecast. Explain what is driving the variance in two sentences — plain language, no technical terms. Do not recommend further analysis. Make a clear statement about what this means for Q4 resource allocation."</blockquote>A focused answer to a specific question, connected to a business decision, in the right language for the audience.</div></div>
+      </div>
+
+      <div class="dpanel" id="dtabs-4-panel-4">
+        <div class="ex" style="margin-top:0;"><div class="ex-head bad">❌ Before</div><div class="ex-body"><blockquote class="bq">"Review my code."</blockquote>A comprehensive review covering style, logic, performance, naming, documentation. Overwhelming and unfocused.</div></div>
+        <div class="ex"><div class="ex-head good">✅ After — Constrained</div><div class="ex-body"><blockquote class="gq">"Review the authentication function below. Focus exclusively on security vulnerabilities — specifically injection risks, session handling, and improper error exposure. Do not comment on style or performance. For each issue found: state the severity (Critical / High / Medium), describe the vulnerability in one sentence, and provide the corrected code snippet."</blockquote>A security-focused review with actionable, structured findings — nothing the developer needs to filter out.</div></div>
+      </div>
+
+      <div class="dpanel" id="dtabs-4-panel-5">
+        <div class="ex" style="margin-top:0;"><div class="ex-head bad">❌ Before</div><div class="ex-body"><blockquote class="bq">"Help me give feedback to my team member."</blockquote>General feedback best practices. "Be specific." "Use the SBI model." You have read this before.</div></div>
+        <div class="ex"><div class="ex-head good">✅ After — Decomposed</div><div class="ex-body"><blockquote class="gq">"Help me structure feedback for a team member who consistently produces high-quality work but rarely shares it with the broader team, limiting their visibility. First, write an opening statement that names the behavior specifically and acknowledges the quality of their work. Second, explain the impact of the behavior on their career development — not on me or the team. Third, propose one specific, low-effort behavior change they could try in the next two weeks. Fourth, write a closing question that invites their perspective without letting them deflect the feedback."</blockquote>A sequenced, psychologically considered feedback structure — actual words they can use.</div></div>
+      </div>
+
+    </div>
+
+    <!-- BEST PRACTICES -->
+    <div class="co ok" style="margin-top: 22px;">
+      <div class="co-head">Best practices — Task</div>
+      <div class="co-body">
+        ✓ Always start with a strong action verb — Analyze, Draft, Identify, Evaluate, Compare, Extract, Reframe, Prioritize.<br>
+        ✓ If your task has more than one part, number the parts explicitly.<br>
+        ✓ Tell the model what the output should enable — not just what it should contain.<br>
+        ✓ Use constraints ("do not," "only," "focus on") to eliminate output you know you do not want.<br><br>
+        ✗ "Help me with..." — not a task. Replace with a specific verb.<br>
+        ✗ "Tell me what you think" — invites an opinion, not an analysis.<br>
+        ✗ Do not stack every possible question into one task — prioritize, then break into steps.<br>
+        ✗ Do not write decomposed steps in the wrong logical order — the model will follow your sequence.
+      </div>
+    </div>
+
+    <!-- YOUR TURN -->
+    <h2 class="sh">Your Turn</h2>
+    <p class="prose">Write the task section of your prompt using at least one of the three strategies. Start with a verb. If your task has more than one part, number the steps.</p>
+    <p class="prose">Then check: could your task only produce one type of output — or could it go in multiple directions? If multiple, add a constraint or a step.</p>
+
+    <div class="write-area">
+      <div class="write-label">Your task <span>Auto-saved as you type</span></div>
+      <textarea class="write-ta" id="s4-task"
+        placeholder="Start with a strong verb. If multi-step, number them:&#10;1. Analyze / Draft / Identify...&#10;2. For each [X], write / estimate / recommend...&#10;3. Finally, propose / summarize..."
+        oninput="autoSave('s4-task')" rows="6"></textarea>
+      <div class="write-meta">
+        <span class="write-chars" id="s4-task-chars">0 characters</span>
+        <span class="write-saved" id="s4-task-saved">✓ Saved</span>
+      </div>
+      <div class="action-row">
+        <button class="eval-btn" onclick="runEval('s4-task', 'Task Section')">⚡ Evaluate with AI</button>
+        <button class="save-btn" onclick="manualSave('s4-task')">💾 Save</button>
+      </div>
+      <div class="feedback-box" id="s4-task-feedback">
+        <div class="feedback-head">
+          <span class="feedback-label">AI Feedback — Task</span>
+          <div class="feedback-spinner hidden" id="s4-task-spinner"></div>
+        </div>
+        <div class="feedback-body" id="s4-task-feedback-body"></div>
+      </div>
+    </div>
+
+    <div style="height: 1px; background: var(--border); margin: 36px 0;"></div>
+
+    <h2 class="sh">Reflection</h2>
+    <p class="prose" style="color: var(--amber);"><strong>If you stripped out your role and context and only showed someone your task — would they know exactly what to produce? Or would they still need to ask you something?</strong></p>
+    <p class="prose">Whatever they would ask you is probably still missing. Add it.</p>
+
+    <div class="write-area">
+      <div class="write-label">Your reflection <span>Included in your exported document</span></div>
+      <textarea class="write-ta reflection" id="s4-reflection"
+        placeholder="If someone only saw my task with no other context, they would still need to ask me..."
+        oninput="autoSave('s4-reflection')" rows="4"></textarea>
+      <div class="write-meta">
+        <span class="write-chars" id="s4-reflection-chars">0 characters</span>
+        <span class="write-saved" id="s4-reflection-saved">✓ Saved</span>
+      </div>
+    </div>
+
+    <div class="track-b-only" id="s4-trackb">
+      <div style="height: 1px; background: var(--border); margin: 36px 0;"></div>
+      <h3 class="sh3">⚡ Track B Extension — Chain-of-Thought</h3>
+      <p class="prose">Add this instruction at the end of your task section:</p>
+      <div class="co purple" style="margin: 12px 0 18px;">
+        <div class="co-body" style="font-style: italic;">"Before writing the final output, reason through the key considerations step by step. Show your reasoning, then give the final output."</div>
+      </div>
+      <div class="source-quote">"Chain-of-Thought prompting allows LLMs to mimic the human reasoning process, making them more reliable in complex tasks and more interpretable, as each step in the thought process is visible." — Geroimenko</div>
+      <p class="prose">Run your prompt with and without this instruction. Compare. If the final output is the same quality either way, you do not need Chain-of-Thought for this task. If the reasoning-first version is meaningfully better, keep it.</p>
+      <div class="write-area">
+        <div class="write-label">Track B — Chain-of-thought observation <span>Optional</span></div>
+        <textarea class="write-ta" id="s4-trackb-text"
+          placeholder="When I added the chain-of-thought instruction, the output changed in the following way..."
+          oninput="autoSave('s4-trackb-text')" rows="4"></textarea>
+        <div class="write-meta">
+          <span class="write-chars" id="s4-trackb-text-chars">0 characters</span>
+          <span class="write-saved" id="s4-trackb-text-saved">✓ Saved</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /cnt -->
+
+  <div class="sec-footer">
+    <button class="btn-back" onclick="goTo(3)">← Section 3</button>
+    <div class="sec-footer-info">Section 4 of 5</div>
+    <button class="btn-next" onclick="goTo(5)">Next: Section 5 — Deliverables →</button>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════
+     SECTION 5: DELIVERABLES
+════════════════════════════════ -->
+<div class="sec" id="sec-5">
+  <div class="hero">
+    <div class="hero-eyebrow">Section 5 · ⏱ Track A: 6 min · Track B: 10–14 min</div>
+    <h1 class="hero-title">Deliverables</h1>
+    <p class="hero-desc">Most prompts tell AI what to do but not what the output should look like. The result is content that is correct in substance but wrong in form — too long, wrong structure, wrong tone, impossible to use without editing.</p>
+  </div>
+
+  <div class="cnt">
+
+    <h2 class="sh">The Concept</h2>
+    <p class="prose">Without format guidance, the model defaults to the format that statistically fits the question type. These defaults are calibrated to average situations, not yours. Deliverables are not about being picky — they ensure the output is immediately usable. Something you can hand to someone else without reformatting, rewriting, or editing the structure.</p>
+    <div class="source-quote">"Specify Output Format — by specifying the desired output format, you provide a framework for the AI to organise its concepts and present information in a way that is most useful to you. This can greatly enhance the efficiency and effectiveness of your interaction with the AI." — Geroimenko</div>
+
+    <h2 class="sh">Universal Example</h2>
+    <div class="ex">
+      <div class="ex-head bad">❌ Bad prompt — "Give me an executive summary of the project status."</div>
+      <div class="ex-body">
+        <ul class="why-list">
+          <li>No length guidance — the model produces 400–600 words.</li>
+          <li>No structure specified — the model leads with background (executives do not want background).</li>
+          <li>No tone guidance — the model defaults to neutral-professional, which may not signal the right urgency.</li>
+          <li>The summary will be technically accurate and completely unusable without editing.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="ex">
+      <div class="ex-head good">✅ Fixed prompt</div>
+      <div class="ex-body">
+        <blockquote class="gq">"Write an executive summary of the project status. Format: three sections only — (1) Status in one sentence: on track / at risk / off track, plus the reason. (2) The one decision I am asking leadership to make, stated as a direct question. (3) What happens if no decision is made by Friday, in two sentences. Total length: under 150 words. Tone: direct and calm — do not hedge or soften. Do not include background on the project — assume they know it."</blockquote>
+        <ul class="why-list" style="margin-top: 14px;">
+          <li>Structure specified: three named sections, each with a content rule.</li>
+          <li>Length specified: under 150 words.</li>
+          <li>Tone specified: direct and calm — no hedging.</li>
+          <li>Negative constraint eliminates the most common executive summary failure: background filler.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2 class="sh">Four Deliverable Dimensions</h2>
+
+    <div class="co">
+      <div class="co-head">Dimension 1 — Format</div>
+      <div class="co-body">
+        What shape should the output take?<br><br>
+        Options: bullet list, numbered list, table with named columns, paragraph prose, email with subject line, one-pager with sections, slide outline, Q&amp;A pairs, decision framework, script/dialogue.<br><br>
+        <em>"Present the output as a table with three columns: Risk, Likelihood (High/Medium/Low), Mitigation Action."</em><br>
+        <em>"Write this as an email. Include a subject line. No attachments or references to external documents."</em><br><br>
+        The format should match how the output will be used — a table for reference material someone scans, prose for communication someone reads, a numbered list for a sequence someone follows.
+      </div>
+    </div>
+
+    <div class="co warn">
+      <div class="co-head">Dimension 2 — Length</div>
+      <div class="co-body">
+        How much is enough — and how much is too much?<br><br>
+        <em>"The total response should be under 300 words."</em><br>
+        <em>"Each recommendation should be one sentence. Do not elaborate."</em><br>
+        <em>"Keep the email to three paragraphs maximum — one per idea."</em><br><br>
+        Without length guidance, the model interprets "thorough" as more. Specify length as an upper bound, not a target.
+      </div>
+    </div>
+
+    <div class="co ok">
+      <div class="co-head">Dimension 3 — Tone</div>
+      <div class="co-body">
+        How should it sound?<br><br>
+        <em>"Write in a direct, confident tone — no hedging, no 'it depends,' no passive voice."</em><br>
+        <em>"Use plain language — this will be read by someone with no technical background."</em><br>
+        <em>"The tone should be developmental, not punitive — this is feedback, not a warning."</em><br><br>
+        Tone is often the difference between output you can send immediately and output you spend 20 minutes adjusting. Specifying it upfront eliminates that work.
+      </div>
+    </div>
+
+    <div class="co purple">
+      <div class="co-head">Dimension 4 — Structure</div>
+      <div class="co-body">
+        How should the output be organized internally?<br><br>
+        <em>"Lead with the recommendation. Follow with supporting rationale. End with risks."</em><br>
+        <em>"Do not begin with background or context — start with the key insight."</em><br>
+        <em>"Open with the one thing that needs to happen. Not with the problem."</em><br><br>
+        Structure determines what readers see first — and most decision-makers make judgments in the first two sentences. If the output buries the key point, it is effectively invisible.
+      </div>
+    </div>
+
+    <!-- KC 11 -->
+    <div class="kc" id="kc-11">
+      <div class="kc-head">
+        <span class="kc-badge">Knowledge Check 11</span>
+        <span class="kc-title">Deliverable gap finder</span>
+      </div>
+      <div class="kc-body">
+        <p class="kc-question">This deliverable spec is missing something critical. Click the answer that identifies the gap.</p>
+        <div style="background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; font-size: 15px; color: var(--body); margin-bottom: 14px; font-style: italic;">
+          "Write a summary of the meeting. Use bullet points."
+        </div>
+        <div class="kc-opts" id="kc-11-opts">
+          <div class="kc-opt" onclick="kcAnswer('kc-11', 0, 2)">
+            <span class="kc-dot">A</span>
+            <span>It does not specify the action verb clearly enough.</span>
+          </div>
+          <div class="kc-opt" onclick="kcAnswer('kc-11', 1, 2)">
+            <span class="kc-dot">B</span>
+            <span>It should use numbered steps instead of bullet points.</span>
+          </div>
+          <div class="kc-opt" onclick="kcAnswer('kc-11', 2, 2)">
+            <span class="kc-dot">C</span>
+            <span>It specifies format (bullet points) but not length, not what to include vs. exclude, and not what the output should enable — so it will produce a transcription rather than a useful summary.</span>
+          </div>
+          <div class="kc-opt" onclick="kcAnswer('kc-11', 3, 2)">
+            <span class="kc-dot">D</span>
+            <span>It needs a role definition before the deliverable spec will work.</span>
+          </div>
+        </div>
+        <div class="kc-reveal" id="kc-11-reveal">
+          <strong>C is correct.</strong> Format (bullet points) is specified, but there is no length limit, no guidance on what counts as a summary vs. a transcription, and no indication of what the output should enable. The model will produce a comprehensive list of everything said — not a useful summary of what matters.<br><br>
+          A stronger version: <em>"Summarize this meeting in 5 bullet points. Focus only on decisions made and actions assigned — exclude discussion that did not produce an outcome. Each bullet: one sentence. State who owns each action and by when."</em>
+        </div>
+      </div>
+    </div>
+
+    <!-- DOMAIN EXAMPLES -->
+    <h2 class="sh">Domain Examples</h2>
+    <p class="prose">These are deliverable specs — the format, length, tone, and structure instructions that turn a task into something immediately usable.</p>
+
+    <div class="dtabs" id="dtabs-5">
+      <div class="dtab active" onclick="switchTab('dtabs-5', 0)">Operations</div>
+      <div class="dtab" onclick="switchTab('dtabs-5', 1)">Sales</div>
+      <div class="dtab" onclick="switchTab('dtabs-5', 2)">Marketing</div>
+      <div class="dtab" onclick="switchTab('dtabs-5', 3)">Data</div>
+      <div class="dtab" onclick="switchTab('dtabs-5', 4)">Tech</div>
+      <div class="dtab" onclick="switchTab('dtabs-5', 5)">Management</div>
+    </div>
+    <div class="dtabs-body" id="dtabs-5-body">
+
+      <div class="dpanel active" id="dtabs-5-panel-0">
+        <div class="ex" style="margin-top:0;"><div class="ex-head bad">❌ Before</div><div class="ex-body"><blockquote class="bq">"Give me an incident report."</blockquote>A narrative description in paragraph form. Readable, not usable.</div></div>
+        <div class="ex"><div class="ex-head good">✅ After — Deliverable spec</div><div class="ex-body"><blockquote class="gq">"Format the incident report as four labeled sections: (1) Incident Summary — two sentences maximum. (2) Root Cause — bullet points only, no narrative. (3) Impact — state the business cost in concrete terms (time lost, orders affected, SLA breach yes/no). (4) Corrective Actions — a table with columns: Action / Owner / Deadline. Total length: under one page. Tone: factual, no defensive language."</blockquote></div></div>
+      </div>
+
+      <div class="dpanel" id="dtabs-5-panel-1">
+        <div class="ex" style="margin-top:0;"><div class="ex-head bad">❌ Before</div><div class="ex-body"><blockquote class="bq">"Write a follow-up email."</blockquote>A four-paragraph email with an introduction, a demo summary, a list of product features, and a vague next step.</div></div>
+        <div class="ex"><div class="ex-head good">✅ After — Deliverable spec</div><div class="ex-body"><blockquote class="gq">"Write the email in three paragraphs — no more. Paragraph 1: acknowledge one specific thing the prospect said (I will provide it). Paragraph 2: connect that thing directly to one outcome our product delivers — use their language, not ours. Paragraph 3: one sentence for next step only. Include a subject line that references what they told us — not 'Following up on our demo.' Total length: under 150 words. No bullet points. No product feature list."</blockquote></div></div>
+      </div>
+
+      <div class="dpanel" id="dtabs-5-panel-2">
+        <div class="ex" style="margin-top:0;"><div class="ex-head bad">❌ Before</div><div class="ex-body"><blockquote class="bq">"Write a campaign brief."</blockquote>A 600-word brief with 8 sections, most of which are placeholders with generic questions.</div></div>
+        <div class="ex"><div class="ex-head good">✅ After — Deliverable spec</div><div class="ex-body"><blockquote class="gq">"The brief must fit on exactly one page. Structure: (1) The Problem We Are Solving — one sentence, written from the customer's perspective. (2) The Audience — one paragraph, maximum 50 words, describing one specific person, not a demographic category. (3) The One Insight — one sentence that is non-obvious and specific to this audience. (4) The Key Message — one sentence someone could remember and repeat without the brief in front of them. (5) What Success Looks Like — one metric and one behavioral indicator. No background section. No appendix."</blockquote></div></div>
+      </div>
+
+      <div class="dpanel" id="dtabs-5-panel-3">
+        <div class="ex" style="margin-top:0;"><div class="ex-head bad">❌ Before</div><div class="ex-body"><blockquote class="bq">"Write me an analysis."</blockquote>A methodology-first analysis that buries the insight in paragraph four after explaining how it calculated everything.</div></div>
+        <div class="ex"><div class="ex-head good">✅ After — Deliverable spec</div><div class="ex-body"><blockquote class="gq">"Structure the output as: (1) The Insight — one sentence in plain English. No numbers in this sentence — just the finding. (2) The Evidence — three bullet points with the specific data that supports the insight. Numbers allowed here. (3) The Implication — one sentence connecting the insight to a business decision. No technical terms anywhere in the output. No confidence intervals — if the finding is not clear enough to state plainly, say so instead of hedging."</blockquote></div></div>
+      </div>
+
+      <div class="dpanel" id="dtabs-5-panel-4">
+        <div class="ex" style="margin-top:0;"><div class="ex-head bad">❌ Before</div><div class="ex-body"><blockquote class="bq">"Review the code and give me feedback."</blockquote>An unstructured mix of observations ranging from critical bugs to minor style preferences, with no prioritization.</div></div>
+        <div class="ex"><div class="ex-head good">✅ After — Deliverable spec</div><div class="ex-body"><blockquote class="gq">"Format all feedback as a prioritized list. Each item: Severity label (Critical / High / Medium / Low) — Issue description (one sentence) — Fix (code snippet or specific instruction, not a suggestion to 'consider' something). Sort by severity descending. Do not include Low severity items unless there are fewer than three higher-severity items. No introductory paragraph. No summary paragraph. Start directly with the first finding."</blockquote></div></div>
+      </div>
+
+      <div class="dpanel" id="dtabs-5-panel-5">
+        <div class="ex" style="margin-top:0;"><div class="ex-head bad">❌ Before</div><div class="ex-body"><blockquote class="bq">"Help me write a performance improvement plan."</blockquote>A legally defensive document written in HR language that the employee will read as a precursor to termination.</div></div>
+        <div class="ex"><div class="ex-head good">✅ After — Deliverable spec</div><div class="ex-body"><blockquote class="gq">"Structure the PIP as: (1) Observed Behavior — factual description of the specific behavior, no evaluative language. (2) Expected Behavior — concrete description of what success looks like, written as outcomes, not activities. (3) Support Provided — what the manager will do, not just what the employee must do. (4) Milestones — three check-in dates with specific criteria for each. (5) Consequences — one sentence only, direct and factual. Tone: developmental and respectful throughout. No passive voice. No HR boilerplate. Total length: under two pages."</blockquote></div></div>
+      </div>
+
+    </div>
+
+    <!-- BEST PRACTICES -->
+    <div class="co ok" style="margin-top: 22px;">
+      <div class="co-head">Best practices — Deliverables</div>
+      <div class="co-body">
+        ✓ Always specify at least format and length — these two constraints alone dramatically improve output usability.<br>
+        ✓ Tell the model what comes first — structure determines what readers see before they decide whether to keep reading.<br>
+        ✓ Use negative constraints to eliminate the most common output failure for this type of task.<br>
+        ✓ The usability test: could you hand the output directly to someone else without editing? If not, your deliverable spec is not complete.<br><br>
+        ✗ "Make it professional" — too vague. What does professional mean in this context?<br>
+        ✗ Do not leave format unspecified — the model will pick the statistically most common format, not the most useful one.<br>
+        ✗ Do not specify only what to include — also specify what to exclude.<br>
+        ✗ Do not over-constrain to the point the output sounds mechanical — leave room within the structure for judgment.
+      </div>
+    </div>
+
+    <!-- YOUR TURN -->
+    <h2 class="sh">Your Turn</h2>
+    <p class="prose">Add a deliverable specification to your prompt. Define at least three of the four dimensions: format, length, tone, structure.</p>
+    <p class="prose">Then run the usability test: if you received exactly what your spec describes — could you use it immediately? Or would you still need to edit it? If you would still edit it, identify what you would change and add that as a constraint.</p>
+
+    <div class="write-area">
+      <div class="write-label">Your deliverables specification <span>Auto-saved as you type</span></div>
+      <textarea class="write-ta" id="s5-deliverables"
+        placeholder="Format: [bullet list / numbered list / table / prose / email / etc.]&#10;Length: [under X words / X paragraphs / X pages max]&#10;Tone: [direct / plain language / developmental / no hedging / etc.]&#10;Structure: [lead with... / organized as... / do not begin with...]&#10;Exclude: [do not include... / avoid... / no...]"
+        oninput="autoSave('s5-deliverables')" rows="8"></textarea>
+      <div class="write-meta">
+        <span class="write-chars" id="s5-deliverables-chars">0 characters</span>
+        <span class="write-saved" id="s5-deliverables-saved">✓ Saved</span>
+      </div>
+      <div class="action-row">
+        <button class="eval-btn" onclick="runEval('s5-deliverables', 'Deliverables Specification')">⚡ Evaluate with AI</button>
+        <button class="save-btn" onclick="manualSave('s5-deliverables')">💾 Save</button>
+      </div>
+      <div class="feedback-box" id="s5-deliverables-feedback">
+        <div class="feedback-head">
+          <span class="feedback-label">AI Feedback — Deliverables</span>
+          <div class="feedback-spinner hidden" id="s5-deliverables-spinner"></div>
+        </div>
+        <div class="feedback-body" id="s5-deliverables-feedback-body"></div>
+      </div>
+    </div>
+
+    <div style="height: 1px; background: var(--border); margin: 36px 0;"></div>
+
+    <h2 class="sh">Reflection</h2>
+    <p class="prose" style="color: var(--amber);"><strong>Look at the output you would get from your full prompt so far. Who hands it to whom, and what do they do with it?</strong></p>
+    <p class="prose">If the format, length, and structure you specified do not match that exact use case — revise until they do.</p>
+
+    <div class="write-area">
+      <div class="write-label">Your reflection <span>Included in your exported document</span></div>
+      <textarea class="write-ta reflection" id="s5-reflection"
+        placeholder="The output from my prompt will be handed to [person/role] who will use it to [action]. The format I specified [does / does not] match that use case because..."
+        oninput="autoSave('s5-reflection')" rows="4"></textarea>
+      <div class="write-meta">
+        <span class="write-chars" id="s5-reflection-chars">0 characters</span>
+        <span class="write-saved" id="s5-reflection-saved">✓ Saved</span>
+      </div>
+    </div>
+
+    <div class="track-b-only" id="s5-trackb">
+      <div style="height: 1px; background: var(--border); margin: 36px 0;"></div>
+      <h3 class="sh3">⚡ Track B Extension — Template-Based Deliverables</h3>
+      <p class="prose">For tasks you will repeat regularly, write your deliverable spec as a reusable template with labeled placeholders.</p>
+      <div class="source-quote">"Templates are valuable for reducing the cognitive load on both prompt engineers and users by providing a quick way to create coherent prompts and responses… using templates helps prevent errors and reduce response drift over time." — Geroimenko</div>
+      <p class="prose">Take your deliverable spec and convert it into a template format: replace content-specific details with [PLACEHOLDERS] so you can reuse the same structure next time.</p>
+      <div class="co purple" style="margin: 12px 0 18px;">
+        <div class="co-head">Example</div>
+        <div class="co-body" style="font-style: italic;">"Write an executive update email. Structure: (1) [STATUS: one sentence — on track / at risk / off track + reason]. (2) [DECISION NEEDED: one direct question]. (3) [CONSEQUENCE OF NO DECISION: two sentences]. Length: under 150 words. Tone: direct and calm."</div>
+      </div>
+      <div class="write-area">
+        <div class="write-label">Track B — Reusable template version <span>Optional</span></div>
+        <textarea class="write-ta" id="s5-trackb-text"
+          placeholder="Convert your deliverable spec into a reusable template. Replace specific content with [PLACEHOLDERS]..."
+          oninput="autoSave('s5-trackb-text')" rows="7"></textarea>
+        <div class="write-meta">
+          <span class="write-chars" id="s5-trackb-text-chars">0 characters</span>
+          <span class="write-saved" id="s5-trackb-text-saved">✓ Saved</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /cnt -->
+
+  <div class="sec-footer">
+    <button class="btn-back" onclick="goTo(4)">← Section 4</button>
+    <div class="sec-footer-info">Section 5 of 5</div>
+    <button class="btn-next" onclick="goTo(6)" style="background: var(--green);">Final Assembly →</button>
+  </div>
+</div>
+
+
+
+<!-- ════════════════════════════════
+     SECTION 6: FINAL ASSEMBLY
+════════════════════════════════ -->
+<div class="sec" id="sec-6">
+  <div class="hero">
+    <div class="hero-eyebrow">Final Assembly · ⏱ 4–8 min</div>
+    <h1 class="hero-title">Your Complete Prompt</h1>
+    <p class="hero-desc">You have built five components. Now assemble them into one prompt — and test it.</p>
+  </div>
+
+  <div class="cnt">
+
+    <h2 class="sh">Your Assembled Prompt</h2>
+    <p class="prose">Your five sections are combined below automatically. If any section is empty, go back and complete it before testing.</p>
+
+    <div class="assembly-box">
+      <div class="assembly-head">
+        <div class="assembly-head-title">Complete Prompt</div>
+        <button class="assembly-copy-btn" onclick="copyAssembled()">📋 Copy prompt</button>
+      </div>
+      <div class="assembly-body" id="assembly-display">
+        <!-- populated by JS on goTo(6) -->
+      </div>
+    </div>
+
+    <div class="action-row" style="margin-top: 0;">
+      <button class="eval-btn" onclick="runEval('__assembled__', 'Complete Assembled Prompt')" style="font-size:15px; padding: 12px 24px;">⚡ Evaluate complete prompt with AI</button>
+    </div>
+    <div class="feedback-box" id="__assembled__-feedback">
+      <div class="feedback-head">
+        <span class="feedback-label">AI Feedback — Complete Prompt</span>
+        <div class="feedback-spinner hidden" id="__assembled__-spinner"></div>
+      </div>
+      <div class="feedback-body" id="__assembled__-feedback-body"></div>
+    </div>
+
+    <h2 class="sh">Pre-Flight Check</h2>
+    <p class="prose">Read your assembled prompt against these five questions. Click each one when you can answer yes.</p>
+    <div class="preflight-list">
+      <div class="pf-item" onclick="togglePreflight(this)">
+        <div class="pf-cb"></div>
+        <div class="pf-text"><strong>Role check:</strong> If I only read the Role section — would I know exactly what kind of expert is answering, how they think, and what they prioritize?</div>
+      </div>
+      <div class="pf-item" onclick="togglePreflight(this)">
+        <div class="pf-cb"></div>
+        <div class="pf-text"><strong>Context check:</strong> If a smart person with no company background read the Context section — would they understand my situation? Or would they still need to ask me something?</div>
+      </div>
+      <div class="pf-item" onclick="togglePreflight(this)">
+        <div class="pf-cb"></div>
+        <div class="pf-text"><strong>Problem check:</strong> Is my problem specific enough that there is only one type of solution that addresses it — or is it still broad enough that ten different solutions could all be correct?</div>
+      </div>
+      <div class="pf-item" onclick="togglePreflight(this)">
+        <div class="pf-cb"></div>
+        <div class="pf-text"><strong>Task check:</strong> Can my task only produce one type of output? Or could it go in multiple directions? If multiple — add a constraint or a step.</div>
+      </div>
+      <div class="pf-item" onclick="togglePreflight(this)">
+        <div class="pf-cb"></div>
+        <div class="pf-text"><strong>Deliverables check:</strong> If I received exactly what my deliverable spec describes — could I use it immediately? Or would I still edit or reformat it?</div>
+      </div>
+    </div>
+
+    <h2 class="sh" style="margin-top: 40px;">Test Results</h2>
+    <p class="prose">Paste your assembled prompt into an AI tool. Evaluate the output against these criteria and note what needs work.</p>
+    <table class="data-table" id="test-table">
+      <thead><tr><th style="width:55%">Criterion</th><th>Pass / Needs work</th></tr></thead>
+      <tbody>
+        <tr><td>Does it reflect the role you assigned?</td><td><input class="test-input" type="text" data-field="test-1" placeholder="Pass / Needs work…" oninput="saveTestNote(this)"></td></tr>
+        <tr><td>Does it address the actual problem — not just the task?</td><td><input class="test-input" type="text" data-field="test-2" placeholder="Pass / Needs work…" oninput="saveTestNote(this)"></td></tr>
+        <tr><td>Is the tone right for the audience?</td><td><input class="test-input" type="text" data-field="test-3" placeholder="Pass / Needs work…" oninput="saveTestNote(this)"></td></tr>
+        <tr><td>Is the format immediately usable?</td><td><input class="test-input" type="text" data-field="test-4" placeholder="Pass / Needs work…" oninput="saveTestNote(this)"></td></tr>
+        <tr><td>Is anything missing that you expected?</td><td><input class="test-input" type="text" data-field="test-5" placeholder="Pass / Needs work…" oninput="saveTestNote(this)"></td></tr>
+        <tr><td>Is anything present that you did not need?</td><td><input class="test-input" type="text" data-field="test-6" placeholder="Pass / Needs work…" oninput="saveTestNote(this)"></td></tr>
+      </tbody>
+    </table>
+
+    <div class="co warn" style="margin-top: 24px;">
+      <div class="co-head">The iteration principle</div>
+      <div class="co-body">
+        One test is not enough. Prompting is iterative. When you revise, <strong>change one thing at a time</strong> — if you change three things simultaneously, you will not know which change improved the output.<br><br>
+        → Output is too generic → tighten the <strong>Role</strong> or add a specific data point to <strong>Context</strong><br>
+        → Output is in the wrong format → revise the <strong>Deliverables</strong> spec<br>
+        → Output covers the wrong things → revise the <strong>Task</strong> (add a constraint or a step)<br>
+        → Right content but wrong tone → add one tone descriptor to both <strong>Role</strong> and <strong>Deliverables</strong><br>
+        → Output solves a different problem → revise the <strong>Problem</strong> statement
+      </div>
+    </div>
+
+    <div style="height: 1px; background: var(--border); margin: 36px 0;"></div>
+    <h2 class="sh">Final Reflection</h2>
+    <p class="prose" style="color: var(--amber); font-size: 18px;"><strong>What is the single most important change you made compared to how you would have prompted AI before this session?</strong></p>
+    <p class="prose">Write one sentence. That is your takeaway. That sentence is what you take to work tomorrow.</p>
+
+    <div class="write-area">
+      <div class="write-label">Your final reflection <span>Included in your exported document</span></div>
+      <textarea class="write-ta reflection" id="final-reflection"
+        placeholder="The single most important change I made was…"
+        oninput="autoSave('final-reflection')" rows="3"></textarea>
+      <div class="write-meta">
+        <span class="write-chars" id="final-reflection-chars">0 characters</span>
+        <span class="write-saved" id="final-reflection-saved">✓ Saved</span>
+      </div>
+    </div>
+
+    <div style="text-align: center; padding: 40px 0 20px;">
+      <p class="prose" style="margin-bottom: 20px;">Export everything — all five prompt components, all reflections, and your assembled prompt — as a Word document.</p>
+      <button onclick="exportDoc()" style="display:inline-flex;align-items:center;gap:9px;padding:15px 32px;background:var(--blue);color:#fff;border:none;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:16px;font-weight:600;cursor:pointer;">
+        ⬇ Export complete session as .doc
+      </button>
+    </div>
+
+  </div><!-- /cnt -->
+  <div class="sec-footer">
+    <button class="btn-back" onclick="goTo(5)">← Section 5</button>
+    <div class="sec-footer-info">Final Assembly</div>
+    <button class="btn-next" onclick="goTo(7)">Reference Guide →</button>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════
+     SECTION 7: REFERENCE
+════════════════════════════════ -->
+<div class="sec" id="sec-7">
+  <div class="hero">
+    <div class="hero-eyebrow">Reference Guide</div>
+    <h1 class="hero-title">Quick Decision Guide</h1>
+    <p class="hero-desc">Use this when you are stuck on a prompt. Start with the symptom and follow to the fix.</p>
+  </div>
+
+  <div class="cnt">
+    <h2 class="sh">Troubleshoot Your Prompt</h2>
+    <div class="ref-grid">
+      <div class="ref-row">
+        <div class="ref-symptom">The output is too generic</div>
+        <div class="ref-fix">→ Tighten the <strong>Role</strong>: add specific domain, seniority, and a sentence about how they think.<br>→ Or tighten the <strong>Context</strong>: add a specific data point or observable symptom.</div>
+      </div>
+      <div class="ref-row">
+        <div class="ref-symptom">The output misses the point</div>
+        <div class="ref-fix">→ Revise the <strong>Problem</strong> statement: is it defined as a task or an actual problem?<br>→ Check the <strong>Task</strong>: does it ask for the right thing, or a related-but-different thing?</div>
+      </div>
+      <div class="ref-row">
+        <div class="ref-symptom">The output is in the wrong format</div>
+        <div class="ref-fix">→ The <strong>Deliverables</strong> spec is incomplete. Define format, length, structure, and at least one negative constraint.</div>
+      </div>
+      <div class="ref-row">
+        <div class="ref-symptom">The output is too long</div>
+        <div class="ref-fix">→ Add a word or paragraph limit to the <strong>Deliverables</strong> spec.<br>→ Check the <strong>Task</strong>: are you asking for too many things at once? Break into steps.</div>
+      </div>
+      <div class="ref-row">
+        <div class="ref-symptom">The output includes things you did not need</div>
+        <div class="ref-fix">→ Add negative constraints to the <strong>Task</strong> or <strong>Deliverables</strong>: "Do not include…", "Exclude…", "Focus only on…"</div>
+      </div>
+      <div class="ref-row">
+        <div class="ref-symptom">The output is correct but the tone is wrong</div>
+        <div class="ref-fix">→ Add one tone descriptor to the <strong>Role</strong> ("direct and plain-spoken") and one to the <strong>Deliverables</strong> ("no hedging, no passive voice").</div>
+      </div>
+      <div class="ref-row">
+        <div class="ref-symptom">The output recommends things you have already tried</div>
+        <div class="ref-fix">→ Add <strong>Historical</strong> context: "We have already tried X — do not suggest it."</div>
+      </div>
+      <div class="ref-row">
+        <div class="ref-symptom">The output is too surface-level on a complex topic</div>
+        <div class="ref-fix">→ Use a <strong>Decomposed Task</strong>: break the complex question into sequential steps, each building on the previous.</div>
+      </div>
+      <div class="ref-row">
+        <div class="ref-symptom">The output is correct but sounds like a machine wrote it</div>
+        <div class="ref-fix">→ Upgrade the <strong>Role</strong> to Persona-Based: add communication style, stance, and how the expert phrases things.</div>
+      </div>
+    </div>
+
+    <h2 class="sh" style="margin-top: 40px;">Component Quick Reference</h2>
+    <table class="data-table">
+      <thead><tr><th>Component</th><th>What it controls</th><th>Minimum viable version</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Problem</strong></td><td>What the AI is trying to solve — shapes the entire frame of the response</td><td>"The gap is [X]. I need [Y] so that [specific outcome]."</td></tr>
+        <tr><td><strong>Role</strong></td><td>Which knowledge to activate, what standards to apply, what voice to use</td><td>"You are a [seniority + domain]. You [how you think]. You [how you communicate]."</td></tr>
+        <tr><td><strong>Context</strong></td><td>Audience, constraints, situation, history — narrows the probability space</td><td>At least one audience statement + one constraint or historical note.</td></tr>
+        <tr><td><strong>Task</strong></td><td>The specific instruction — what to actually produce</td><td>Strong action verb + scope + at least one constraint.</td></tr>
+        <tr><td><strong>Deliverables</strong></td><td>Format, length, tone, structure — makes the output immediately usable</td><td>Format + length limit + one negative constraint.</td></tr>
+      </tbody>
+    </table>
+
+    <p class="prose" style="margin-top: 28px; font-size: 13px; color: var(--muted); font-style: italic;">Primary source: Geroimenko, V. — The Essential Guide to Prompt Engineering: Key Principles, Techniques, Challenges, and Security Risks (Springer, 2025). Supplemented with general prompt engineering best practices.</p>
+
+  </div><!-- /cnt -->
+  <div class="sec-footer">
+    <button class="btn-back" onclick="goTo(6)">← Final Assembly</button>
+    <div class="sec-footer-info">Reference Guide</div>
+    <button class="nav-export" onclick="exportDoc()" style="padding: 12px 22px; font-size: 14px;">⬇ Export .doc</button>
+  </div>
+</div>
+
+
+</div><!-- /page -->
+
+<script>
+// ════════════════════════════════
+// NAVIGATION
+// ════════════════════════════════
+let currentSection = 0;
+const navSteps = document.querySelectorAll('.nav-step');
+
+function goTo(idx) {
+  document.querySelectorAll('.sec').forEach((s, i) => {
+    s.classList.toggle('active', i === idx);
+  });
+  navSteps.forEach((s, i) => {
+    s.classList.remove('active', 'done');
+    if (i === idx) s.classList.add('active');
+    else if (i < idx) s.classList.add('done');
+  });
+  currentSection = idx;
+  window.scrollTo(0, 0);
+  loadAllSaved();
+  if (idx === 6) { buildAssembly(); loadTestNotes(); }
+}
+
+// ════════════════════════════════
+// TRACK SELECTION
+// ════════════════════════════════
+let selectedTrack = 'A';
+
+function selectTrack(track) {
+  selectedTrack = track;
+  localStorage.setItem('pe-track', track);
+
+  document.getElementById('track-a').classList.toggle('selected', track === 'A');
+  document.getElementById('track-b').classList.toggle('selected', track === 'B');
+
+  const msg = document.getElementById('track-msg');
+  const body = document.getElementById('track-msg-body');
+  msg.style.display = 'block';
+  body.textContent = track === 'A'
+    ? 'Track A selected — approximately 30 minutes. You will see core content only.'
+    : 'Track B selected — approximately 50–60 minutes. You will see core content plus ⚡ extension exercises.';
+
+  // show/hide track B sections
+  document.querySelectorAll('.track-b-only').forEach(el => {
+    el.style.display = track === 'B' ? 'block' : 'none';
+  });
+}
+
+// ════════════════════════════════
+// KNOWLEDGE CHECKS
+// ════════════════════════════════
+function kcAnswer(kcId, chosen, correct) {
+  const opts = document.querySelectorAll(`#${kcId}-opts .kc-opt`);
+  opts.forEach((opt, i) => {
+    opt.classList.add('dis');
+    if (i === correct) opt.classList.add('correct');
+    else if (i === chosen && chosen !== correct) opt.classList.add('wrong');
+  });
+  const reveal = document.getElementById(`${kcId}-reveal`);
+  if (reveal) reveal.classList.add('show');
+}
+
+// ════════════════════════════════
+// DOMAIN TABS
+// ════════════════════════════════
+function switchTab(groupId, idx) {
+  const tabs = document.querySelectorAll(`#${groupId} .dtab`);
+  const panels = document.querySelectorAll(`#${groupId}-body .dpanel`);
+  tabs.forEach((t, i) => t.classList.toggle('active', i === idx));
+  panels.forEach((p, i) => p.classList.toggle('active', i === idx));
+}
+
+// ════════════════════════════════
+// AUTO-SAVE / LOAD
+// ════════════════════════════════
+const SAVED_FIELDS = [
+  's1-problem', 's1-reflection', 's1-trackb-text',
+  's2-role', 's2-reflection', 's2-trackb-text',
+  's3-context', 's3-reflection', 's3-trackb-text',
+  's4-task', 's4-reflection', 's4-trackb-text',
+  's5-deliverables', 's5-reflection', 's5-trackb-text',
+  'final-reflection',
+];
+
+function autoSave(fieldId) {
+  const el = document.getElementById(fieldId);
+  if (!el) return;
+  localStorage.setItem('pe-' + fieldId, el.value);
+  updateCharCount(fieldId);
+  flashSaved(fieldId);
+}
+
+function manualSave(fieldId) {
+  autoSave(fieldId);
+}
+
+function updateCharCount(fieldId) {
+  const el = document.getElementById(fieldId);
+  const countEl = document.getElementById(fieldId + '-chars');
+  if (el && countEl) {
+    countEl.textContent = el.value.length + ' characters';
+  }
+}
+
+function flashSaved(fieldId) {
+  const savedEl = document.getElementById(fieldId + '-saved');
+  if (!savedEl) return;
+  savedEl.classList.add('show');
+  setTimeout(() => savedEl.classList.remove('show'), 2000);
+}
+
+function loadAllSaved() {
+  SAVED_FIELDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const stored = localStorage.getItem('pe-' + id);
+    if (stored !== null) {
+      el.value = stored;
+      updateCharCount(id);
+    }
+  });
+
+  // restore track
+  const savedTrack = localStorage.getItem('pe-track');
+  if (savedTrack) selectTrack(savedTrack);
+}
+
+// ════════════════════════════════
+// AI EVALUATION
+// ════════════════════════════════
+const PA_URL = 'https://default4657d5eea660475fbb1099b5df3efd.46.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/8a701d5f8403492da1e8c0abb7a2dea5/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=VGmIKLXcL41Gx2yWxudnJ3DUT-1fh31kz5-WkTfOu8g';
+
+async function runEval(fieldId, sectionName) {
+  // Special case: assembled prompt
+  let content;
+  if (fieldId === '__assembled__') {
+    content = getAssembledText();
+    if (!content.replace(/ROLE:|CONTEXT:|PROBLEM:|TASK:|DELIVERABLES:|\n/g,'').trim()) {
+      alert('Complete at least one section before evaluating the assembled prompt.');
+      return;
+    }
+  } else {
+    const el = document.getElementById(fieldId);
+    content = el ? el.value.trim() : '';
+    if (!content) {
+      alert('Please write something in the field before evaluating.');
+      return;
+    }
+  }
+
+  const feedbackBox = document.getElementById(fieldId + '-feedback');
+  const feedbackBody = document.getElementById(fieldId + '-feedback-body');
+  const spinner = document.getElementById(fieldId + '-spinner');
+
+  feedbackBox.classList.add('show');
+  feedbackBody.innerHTML = '<em style="color: var(--muted);">Sending to AI agent — this takes a few seconds…</em>';
+  if (spinner) spinner.classList.remove('hidden');
+
+  try {
+    const response = await fetch(PA_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        section: sectionName,
+        content: content
+      })
+    });
+
+    let feedbackText = '';
+    try {
+      const data = await response.json();
+      // Power Automate can return feedback in various shapes — try them all
+      feedbackText =
+        data.feedback ||
+        data.response ||
+        data.output ||
+        data.result ||
+        data.body ||
+        data.message ||
+        data.text ||
+        (typeof data === 'string' ? data : JSON.stringify(data, null, 2));
+    } catch {
+      feedbackText = await response.text();
+    }
+
+    if (spinner) spinner.classList.add('hidden');
+    feedbackBody.innerHTML = formatFeedback(feedbackText);
+
+  } catch (err) {
+    if (spinner) spinner.classList.add('hidden');
+    feedbackBody.innerHTML = `<span class="feedback-error">Could not reach the evaluation service. Check your connection and try again.<br><small style="opacity:.7;">${err.message}</small></span>`;
+  }
+}
+
+function formatFeedback(text) {
+  if (!text || text === 'undefined' || text === 'null') {
+    return '<em style="color: var(--muted);">No feedback returned. The service may still be processing — try again in a moment.</em>';
+  }
+  // Convert simple markdown to HTML
+  return text
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n\n+/g, '</p><p>')
+    .replace(/\n/g, '<br>')
+    .replace(/^/, '<p>')
+    .replace(/$/, '</p>');
+}
+
+
+// ════════════════════════════════
+// MATCHING EXERCISE ENGINE
+// ════════════════════════════════
+const matchState = {};
+
+function matchGetState(id) {
+  if (!matchState[id]) matchState[id] = { selLeft: null, pairs: [] };
+  return matchState[id];
+}
+
+// Get display text from a chip element
+function matchChipText(kcId, side, chipId) {
+  const el = document.querySelector(`#${kcId}-${side} [data-id="${chipId}"]`);
+  return el ? el.textContent.trim() : chipId;
+}
+
+function matchChipClick(kcId, side, chipId) {
+  const st = matchGetState(kcId);
+  const el = document.querySelector(`#${kcId}-${side} [data-id="${chipId}"]`);
+  if (!el || el.classList.contains('paired') || el.classList.contains('locked')) return;
+
+  if (side === 'left') {
+    // Toggle selection on left
+    const prev = document.querySelector(`#${kcId}-left .active`);
+    if (prev) prev.classList.remove('active');
+    if (st.selLeft === chipId) {
+      st.selLeft = null;
+    } else {
+      st.selLeft = chipId;
+      el.classList.add('active');
+    }
+  } else {
+    // Right side clicked — only acts if a left is selected
+    if (!st.selLeft) return;
+    const leftId  = st.selLeft;
+    const rightId = chipId;
+    const leftEl  = document.querySelector(`#${kcId}-left [data-id="${leftId}"]`);
+
+    // Create the pair
+    st.pairs.push({ left: leftId, right: rightId });
+    if (leftEl) { leftEl.classList.remove('active'); leftEl.classList.add('paired'); }
+    st.selLeft = null;
+
+    // Re-render the pairs list
+    renderPairs(kcId);
+
+    // Enable check when all left chips are paired
+    const totalLeft = document.querySelectorAll(`#${kcId}-left .match-chip`).length;
+    const checkBtn = document.getElementById(`${kcId}-check`);
+    if (checkBtn) checkBtn.disabled = st.pairs.length < totalLeft;
+  }
+}
+
+function renderPairs(kcId) {
+  const st = matchGetState(kcId);
+  const container = document.getElementById(`${kcId}-pairs`);
+  if (!container) return;
+
+  if (st.pairs.length === 0) {
+    container.innerHTML = '<div style="font-size:13px;color:var(--muted);font-style:italic;padding:6px 2px;">No pairs yet — select an item on the left, then one on the right.</div>';
+    return;
+  }
+
+  container.innerHTML = st.pairs.map((pair, idx) => `
+    <div class="match-pair-row" id="${kcId}-pair-${idx}">
+      <div class="match-pair-left">${matchChipText(kcId, 'left', pair.left)}</div>
+      <div class="match-pair-arrow">→</div>
+      <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+        <div class="match-pair-right" style="flex:1;">${matchChipText(kcId, 'right', pair.right)}</div>
+        <button class="match-pair-unpair" onclick="matchUnpair('${kcId}',${idx})" title="Remove this pair">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+function matchUnpair(kcId, idx) {
+  const st = matchGetState(kcId);
+  const pair = st.pairs[idx];
+  if (!pair) return;
+
+  // Restore the left chip
+  const leftEl = document.querySelector(`#${kcId}-left [data-id="${pair.left}"]`);
+  if (leftEl) leftEl.classList.remove('paired', 'active');
+
+  st.pairs.splice(idx, 1);
+  renderPairs(kcId);
+
+  // Update check button state
+  const totalLeft = document.querySelectorAll(`#${kcId}-left .match-chip`).length;
+  const checkBtn = document.getElementById(`${kcId}-check`);
+  if (checkBtn) checkBtn.disabled = st.pairs.length < totalLeft;
+}
+
+// Correct answers per KC (left-id → right-id, string for 1:1, array for many-to-one)
+const MATCH_ANSWERS = {
+  'kc2': { p1:'m3', p2:'m2', p3:'m1', p4:'m4' },
+  'kc4': { s1:'r1', s2:'r2', s3:'r3', s4:'r1', s5:'r2' },
+  'kc5': { c1:'t1', c2:'t4', c3:'t3', c4:'t2', c5:'t1', c6:'t4' },
+  'kc8': { t1:'s1', t2:'s2', t3:'s3', t4:'s4' },
+};
+
+function matchCheck(kcId) {
+  const st = matchGetState(kcId);
+  const answers = MATCH_ANSWERS[kcId] || {};
+  let correct = 0;
+
+  st.pairs.forEach((pair, idx) => {
+    const expected = answers[pair.left];
+    const isCorrect = Array.isArray(expected)
+      ? expected.includes(pair.right)
+      : expected === pair.right;
+    const rowEl = document.getElementById(`${kcId}-pair-${idx}`);
+    if (rowEl) rowEl.classList.add(isCorrect ? 'correct' : 'wrong');
+    // Also mark the left chip
+    const leftEl = document.querySelector(`#${kcId}-left [data-id="${pair.left}"]`);
+    if (leftEl) leftEl.classList.add(isCorrect ? 'correct' : 'wrong');
+    if (isCorrect) correct++;
+  });
+
+  // Lock everything
+  document.querySelectorAll(`#${kcId}-left .match-chip, #${kcId}-right .match-chip`).forEach(e => e.classList.add('locked'));
+  document.querySelectorAll(`#${kcId}-pairs .match-pair-unpair`).forEach(e => { e.style.display = 'none'; });
+
+  const total = st.pairs.length;
+  const resultEl = document.getElementById(`${kcId}-result`);
+  const explainEl = document.getElementById(`${kcId}-explain`);
+  const checkBtn  = document.getElementById(`${kcId}-check`);
+  if (checkBtn) checkBtn.disabled = true;
+  if (resultEl) {
+    const allCorrect = correct === total;
+    resultEl.innerHTML = `<div class="match-score">${correct} of ${total} correct</div>${allCorrect ? '✓ All correct — well done.' : 'Some pairs are wrong (shown in red). See the explanation below, then reset and try again.'}`;
+    resultEl.classList.add('show');
+  }
+  if (explainEl) explainEl.style.display = 'block';
+}
+
+function matchReset(kcId) {
+  matchState[kcId] = { selLeft: null, pairs: [] };
+  document.querySelectorAll(`#${kcId}-left .match-chip, #${kcId}-right .match-chip`).forEach(el => {
+    el.classList.remove('active', 'paired', 'locked', 'correct', 'wrong');
+  });
+  renderPairs(kcId);
+  const resultEl = document.getElementById(`${kcId}-result`);
+  const explainEl = document.getElementById(`${kcId}-explain`);
+  const checkBtn  = document.getElementById(`${kcId}-check`);
+  if (resultEl)  { resultEl.classList.remove('show'); resultEl.innerHTML = ''; }
+  if (explainEl) explainEl.style.display = 'none';
+  if (checkBtn)  checkBtn.disabled = true;
+}
+
+// ════════════════════════════════
+// FINAL ASSEMBLY
+// ════════════════════════════════
+function getSaved(id) { return localStorage.getItem('pe-' + id) || ''; }
+
+function getAssembledText() {
+  return [
+    'ROLE:\n' + (getSaved('s2-role') || '(not yet written)'),
+    'CONTEXT:\n' + (getSaved('s3-context') || '(not yet written)'),
+    'PROBLEM:\n' + (getSaved('s1-problem') || '(not yet written)'),
+    'TASK:\n' + (getSaved('s4-task') || '(not yet written)'),
+    'DELIVERABLES:\n' + (getSaved('s5-deliverables') || '(not yet written)'),
+  ].join('\n\n');
+}
+
+function buildAssembly() {
+  const parts = [
+    { label: 'ROLE', key: 's2-role' },
+    { label: 'CONTEXT', key: 's3-context' },
+    { label: 'PROBLEM', key: 's1-problem' },
+    { label: 'TASK', key: 's4-task' },
+    { label: 'DELIVERABLES', key: 's5-deliverables' },
+  ];
+  const container = document.getElementById('assembly-display');
+  if (!container) return;
+  container.innerHTML = parts.map(p => {
+    const val = getSaved(p.key);
+    return `<div class="assembly-component">
+      <div class="assembly-label">${p.label}</div>
+      <div class="assembly-value${val ? '' : ' empty'}">${val || '(not yet written — go back and complete this section)'}</div>
+    </div>`;
+  }).join('');
+}
+
+function copyAssembled() {
+  const text = getAssembledText();
+  // navigator.clipboard is blocked on file:// — use textarea fallback which always works
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+  document.body.appendChild(ta);
+  ta.focus(); ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch(e) {}
+  document.body.removeChild(ta);
+
+  const btn = document.querySelector('.assembly-copy-btn');
+  if (btn) {
+    const orig = btn.textContent;
+    btn.textContent = ok ? '✓ Copied!' : '✓ Done — paste with Ctrl+V';
+    setTimeout(() => btn.textContent = orig, 2500);
+  }
+}
+
+// ════════════════════════════════
+// PREFLIGHT CHECKS
+// ════════════════════════════════
+function togglePreflight(item) {
+  item.classList.toggle('checked');
+}
+
+// ════════════════════════════════
+// TEST NOTES
+// ════════════════════════════════
+function saveTestNote(input) {
+  localStorage.setItem('pe-' + input.dataset.field, input.value);
+}
+
+function loadTestNotes() {
+  document.querySelectorAll('.test-input').forEach(input => {
+    const val = localStorage.getItem('pe-' + input.dataset.field);
+    if (val) input.value = val;
+  });
+}
+
+// ════════════════════════════════
+// EXPORT
+// ════════════════════════════════
+function exportDoc() {
+  const timestamp = new Date().toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
+
+  // Helpers — all scoped inside exportDoc
+  const get  = id => localStorage.getItem('pe-' + id) || '';
+  const has  = id => !!get(id).trim();
+  const val  = id => get(id) || '(not written)';
+  const cls  = id => has(id) ? '' : ' empty';
+
+  // Build section HTML
+  const secHtml = (num, title, mainId, reflId, tbId) => {
+    let h = `
+<h2>Section ${num} — ${title}</h2>
+<div class="label">Your ${title}</div>
+<div class="response${cls(mainId)}">${val(mainId)}</div>
+<h3>Reflection</h3>
+<div class="reflection${cls(reflId)}">${val(reflId)}</div>`;
+    if (selectedTrack === 'B' && tbId && has(tbId)) {
+      h += `\n<h3>Track B Extension</h3>\n<div class="response">${get(tbId)}</div>`;
+    }
+    return h;
+  };
+
+  // Assembled prompt
+  const assembled =
+    'ROLE:\n'         + val('s2-role')        + '\n\n' +
+    'CONTEXT:\n'      + val('s3-context')     + '\n\n' +
+    'PROBLEM:\n'      + val('s1-problem')     + '\n\n' +
+    'TASK:\n'         + val('s4-task')        + '\n\n' +
+    'DELIVERABLES:\n' + val('s5-deliverables');
+
+  // Test result rows — built here, inside the function
+  const testLabels = [
+    'Does it reflect the role?',
+    'Does it address the actual problem?',
+    'Is the tone right for the audience?',
+    'Is the format immediately usable?',
+    'Is anything missing?',
+    'Is anything present that you did not need?'
+  ];
+  const testRows = testLabels
+    .map((lbl, i) => {
+      const v = localStorage.getItem('pe-test-' + (i + 1));
+      return v ? `<tr><td>${lbl}</td><td>${v}</td></tr>` : '';
+    })
+    .join('');
+  const testTableHtml = testRows
+    ? `\n<h2>Test Results</h2>\n<table class="dtable"><thead><tr><th>Criterion</th><th>Notes</th></tr></thead><tbody>${testRows}</tbody></table>`
+    : '';
+
+  // Final reflection
+  const finalReflHtml = has('final-reflection')
+    ? `\n<h2>Final Reflection</h2>\n<div class="reflection">${get('final-reflection')}</div>`
+    : '';
+
+  const docHtml = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+<head><meta charset='utf-8'><title>Prompt Engineering Session</title>
+<style>
+  body      { font-family: Arial, sans-serif; font-size: 12pt; color: #1a1a1a; line-height: 1.6; margin: 40px; }
+  h1        { font-size: 22pt; color: #1a45c4; margin-bottom: 6pt; }
+  h2        { font-size: 14pt; color: #1a45c4; margin-top: 24pt; margin-bottom: 6pt; border-bottom: 1px solid #d8d4ce; padding-bottom: 4pt; }
+  h3        { font-size: 11pt; color: #5b21b6; margin-top: 14pt; margin-bottom: 4pt; }
+  .label    { font-size: 9pt; font-weight: bold; letter-spacing: 1.5pt; text-transform: uppercase; color: #6b6760; margin-bottom: 4pt; }
+  .response { background: #f5f4f0; border-left: 4px solid #1a45c4; padding: 12pt 16pt; margin-bottom: 14pt; white-space: pre-wrap; font-size: 11pt; }
+  .reflection { background: #fdf8e8; border-left: 4px solid #d4aa20; padding: 12pt 16pt; margin-bottom: 14pt; white-space: pre-wrap; font-size: 11pt; }
+  .assembled  { background: #f0f4fd; border: 2px solid #1a45c4; padding: 16pt 20pt; margin-bottom: 20pt; white-space: pre-wrap; font-size: 11pt; line-height: 1.9; }
+  .empty    { color: #999; font-style: italic; }
+  .meta     { font-size: 10pt; color: #6b6760; margin-bottom: 20pt; }
+  hr        { border: none; border-top: 1px solid #d8d4ce; margin: 20pt 0; }
+  .dtable   { width: 100%; border-collapse: collapse; margin-top: 8pt; font-size: 11pt; }
+  .dtable th { background: #eae7e1; padding: 8pt 10pt; text-align: left; border: 1px solid #d8d4ce; }
+  .dtable td { padding: 8pt 10pt; border: 1px solid #d8d4ce; vertical-align: top; }
+</style></head>
+<body>
+<h1>Prompt Engineering Session Export</h1>
+<p class="meta">Generated: ${timestamp} &nbsp;|&nbsp; Track: ${selectedTrack}</p>
+<hr>
+<h2>Your Assembled Prompt</h2>
+<p style="font-size:11pt;color:#6b6760;margin-bottom:8pt;">All five components combined — paste directly into any AI tool.</p>
+<div class="assembled">${assembled}</div>
+<hr>
+${secHtml(1,'Problem Evaluation','s1-problem','s1-reflection','s1-trackb-text')}
+${secHtml(2,'Role','s2-role','s2-reflection','s2-trackb-text')}
+${secHtml(3,'Context','s3-context','s3-reflection','s3-trackb-text')}
+${secHtml(4,'Task','s4-task','s4-reflection','s4-trackb-text')}
+${secHtml(5,'Deliverables','s5-deliverables','s5-reflection','s5-trackb-text')}
+${finalReflHtml}
+${testTableHtml}
+<hr>
+<p style="font-size:10pt;color:#999;">Source: Geroimenko, V. — The Essential Guide to Prompt Engineering (Springer, 2025).</p>
+</body></html>`;
+
+  const blob = new Blob(['\ufeff' + docHtml], { type: 'application/msword' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = 'prompt-engineering-session.doc';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
+}
+
+
+// ════════════════════════════════
+// INIT
+// ════════════════════════════════
+function init() {
+  loadAllSaved();
+
+  // Initialize all matching KCs with empty pairs display
+  ['kc2','kc4','kc5','kc8'].forEach(id => {
+    matchGetState(id);
+    renderPairs(id);
+  });
+
+  // wire char counters
+  SAVED_FIELDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('input', () => updateCharCount(id));
+      updateCharCount(id);
+    }
+  });
+
+  // default track B sections hidden
+  document.querySelectorAll('.track-b-only').forEach(el => {
+    el.style.display = 'none';
+  });
+
+  const savedTrack = localStorage.getItem('pe-track') || 'A';
+  selectTrack(savedTrack);
+}
+
+init();
+</script>
+</body>
+</html>
